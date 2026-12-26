@@ -3,6 +3,13 @@
 All notable changes to `pixel-carriersettings-extractor` are documented in this file.
 Versioning follows [Semantic Versioning](https://semver.org/) and is enforced automatically by [`.github/workflows/release.yml`](.github/workflows/release.yml).
 
+## v2.1.4 — 2026-12-26
+
+### Fixed
+- **Repository link fix**: Updated `pixel-carriersettings-toolbox` URL to `https://github.com/vorot93/pixel-carriersettings-toolbox` in `docs/index.html` and `README.md`.
+
+---
+
 ## v2.1.3 — 2026-12-26
 
 ### Fixed

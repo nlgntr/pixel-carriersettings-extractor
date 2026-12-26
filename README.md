@@ -169,4 +169,4 @@ uv run python -m unittest discover -s tests -v
 
 ## Credits & Acknowledgements
 
-The native TOML carrier-settings schema is designed for compatibility with **[pixel-carriersettings-toolbox](https://github.com/h4wkd3v/pixel-carriersettings-toolbox)**.
+The native TOML carrier-settings schema is designed for compatibility with **[pixel-carriersettings-toolbox](https://github.com/vorot93/pixel-carriersettings-toolbox)**.
