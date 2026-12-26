@@ -3,6 +3,13 @@
 All notable changes to `pixel-carriersettings-extractor` are documented in this file.
 Versioning follows [Semantic Versioning](https://semver.org/) and is enforced automatically by [`.github/workflows/release.yml`](.github/workflows/release.yml).
 
+## v2.1.6 — 2026-12-26
+
+### Changed
+- **Diff-driven combo chip highlighting**: Replaced the hardcoded `.highlight-n75` rule in `docs/app.js` and `docs/index.css` with `.combo-added`. Band combinations are now highlighted in green only when newly added compared to the active `COMPARE VS` baseline build (with an accessible label and tooltip), and stay neutral otherwise.
+
+---
+
 ## v2.1.5 — 2026-12-26
 
 ### Fixed

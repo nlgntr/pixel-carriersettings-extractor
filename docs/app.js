@@ -789,6 +789,15 @@ document.addEventListener('DOMContentLoaded', async () => {
     renderCrossCarrierCombos(mnoAggs);
   }
 
+  function comboChipHtml(combo, isAdded = false, typeLabel = '') {
+    const titleParts = [];
+    if (typeLabel) titleParts.push(typeLabel);
+    if (isAdded) titleParts.push('Added vs baseline');
+    const titleAttr = titleParts.length ? ` title="${esc(titleParts.join(' · '))}"` : '';
+    const srNote = isAdded ? '<span class="sr-only"> (added vs baseline)</span>' : '';
+    return `<span class="combo-chip${isAdded ? ' combo-added' : ''}"${titleAttr}>${esc(combo)}${srNote}</span>`;
+  }
+
   function renderCrossCarrierCombos(mnoAggs) {
     const grid = document.getElementById('mno-combo-grid');
     const rawQuery = (globalComboSearch.value || '').trim().toLowerCase();
@@ -796,11 +805,23 @@ document.addEventListener('DOMContentLoaded', async () => {
       .split(/[+,]/)
       .map(t => t.trim())
       .filter(Boolean);
+    const baseData = baselineDeviceData();
 
     grid.innerHTML = mnoAggs.map(m => {
+      const baseRec = baseData?.carriers?.[m.file];
+      const baseU = baseRec ? aggregateUecaps(baseRec.uecaps) : null;
+      const baseNrCa = baseU ? new Set(baseU.nrCa) : null;
+      const baseEndc = baseU ? new Set(baseU.endc) : null;
+      const addedNrCa = baseData
+        ? new Set(baseNrCa ? m.agg.nrCa.filter(c => !baseNrCa.has(c)) : m.agg.nrCa)
+        : new Set();
+      const addedEndc = baseData
+        ? new Set(baseEndc ? m.agg.endc.filter(c => !baseEndc.has(c)) : m.agg.endc)
+        : new Set();
+
       const allCombos = [
-        ...m.agg.nrCa.map(c => ({ type: 'NR-CA', combo: c })),
-        ...m.agg.endc.map(c => ({ type: 'EN-DC', combo: c })),
+        ...m.agg.nrCa.map(c => ({ type: 'NR-CA', combo: c, isAdded: addedNrCa.has(c) })),
+        ...m.agg.endc.map(c => ({ type: 'EN-DC', combo: c, isAdded: addedEndc.has(c) })),
       ];
       const filtered = tokens.length
         ? allCombos.filter(item => {
@@ -811,10 +832,7 @@ document.addEventListener('DOMContentLoaded', async () => {
 
       const totalHits = tokens.length ? filtered.length : allCombos.length;
       const chips = filtered.length
-        ? filtered.slice(0, 120).map(item => {
-            const isN75 = item.combo.includes('n75');
-            return `<span class="combo-chip ${isN75 ? 'highlight-n75' : ''}" title="${esc(item.type)}">${esc(item.combo)}</span>`;
-          }).join('')
+        ? filtered.slice(0, 120).map(item => comboChipHtml(item.combo, item.isAdded, item.type)).join('')
         : '<span class="empty-state" style="padding: 0.75rem 0;">No matching combinations</span>';
 
       return `
@@ -977,6 +995,8 @@ document.addEventListener('DOMContentLoaded', async () => {
     const radioPanel = document.getElementById('ipanel-radio');
     if (rec.mdota && rec.uecaps?.length) {
       const agg = aggregateUecaps(rec.uecaps);
+      const addedNrCaSet = isAdded ? new Set(agg.nrCa) : new Set(diff?.addedNrCa || []);
+      const addedEndcSet = isAdded ? new Set(agg.endc) : new Set(diff?.addedEndc || []);
       const tierLabel = rec.mdota.drdi_tier ? ` · ${rec.mdota.drdi_tier}` : '';
       radioPanel.innerHTML = `
         <div class="panel-inner-pad">
@@ -999,13 +1019,13 @@ document.addEventListener('DOMContentLoaded', async () => {
           <details class="sub-disclosure" open>
             <summary>NR-CA / SA Combinations (${agg.nrCa.length})</summary>
             <div class="combo-chip-list">
-              ${agg.nrCa.map(c => `<span class="combo-chip ${c.includes('n75') ? 'highlight-n75' : ''}">${esc(c)}</span>`).join('') || '<span class="carrier-meta">None</span>'}
+              ${agg.nrCa.map(c => comboChipHtml(c, addedNrCaSet.has(c))).join('') || '<span class="carrier-meta">None</span>'}
             </div>
           </details>
           <details class="sub-disclosure">
             <summary>EN-DC Combinations (${agg.endc.length})</summary>
             <div class="combo-chip-list">
-              ${agg.endc.map(c => `<span class="combo-chip ${c.includes('n75') ? 'highlight-n75' : ''}">${esc(c)}</span>`).join('') || '<span class="carrier-meta">None</span>'}
+              ${agg.endc.map(c => comboChipHtml(c, addedEndcSet.has(c))).join('') || '<span class="carrier-meta">None</span>'}
             </div>
           </details>
         </div>
@@ -1031,6 +1051,8 @@ document.addEventListener('DOMContentLoaded', async () => {
       radioPanel.innerHTML = '<div class="panel-inner-pad"><div class="empty-state">No decoded Shannon UE capability profile attached for this carrier/device.</div></div>';
     } else {
       const agg = aggregateUecaps(rec.uecaps);
+      const addedNrCaSet = isAdded ? new Set(agg.nrCa) : new Set(diff?.addedNrCa || []);
+      const addedEndcSet = isAdded ? new Set(agg.endc) : new Set(diff?.addedEndc || []);
       radioPanel.innerHTML = `
         <div class="panel-inner-pad">
           <div class="policy-card">
@@ -1042,13 +1064,13 @@ document.addEventListener('DOMContentLoaded', async () => {
           <details class="sub-disclosure" open>
             <summary>NR-CA Combinations (${agg.nrCa.length})</summary>
             <div class="combo-chip-list">
-              ${agg.nrCa.map(c => `<span class="combo-chip ${c.includes('n75') ? 'highlight-n75' : ''}">${esc(c)}</span>`).join('') || '<span class="carrier-meta">None</span>'}
+              ${agg.nrCa.map(c => comboChipHtml(c, addedNrCaSet.has(c))).join('') || '<span class="carrier-meta">None</span>'}
             </div>
           </details>
           <details class="sub-disclosure">
             <summary>EN-DC Combinations (${agg.endc.length})</summary>
             <div class="combo-chip-list">
-              ${agg.endc.map(c => `<span class="combo-chip ${c.includes('n75') ? 'highlight-n75' : ''}">${esc(c)}</span>`).join('') || '<span class="carrier-meta">None</span>'}
+              ${agg.endc.map(c => comboChipHtml(c, addedEndcSet.has(c))).join('') || '<span class="carrier-meta">None</span>'}
             </div>
           </details>
         </div>
