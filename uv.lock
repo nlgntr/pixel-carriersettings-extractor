@@ -59,7 +59,7 @@ wheels = [
 
 [[package]]
 name = "pixel-carriersettings-extractor"
-version = "2.1.4"
+version = "2.1.5"
 source = { editable = "." }
 dependencies = [
     { name = "ext4" },

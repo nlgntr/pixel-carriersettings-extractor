@@ -152,25 +152,70 @@ def parse_mcf_bytes(data: bytes, filename: str) -> dict[str, Any]:
         sections += 1
         body = data[pos + 8 : pos + s_len]
         if s_type == 0x0002 and len(body) >= 32:
-            lid_id = struct.unpack("<I", body[16:20])[0]
+            inner_magic = struct.unpack_from("<I", body, 0)[0]
+            lid_id = struct.unpack_from("<I", body, 16)[0]
             lids.add(f"0x{lid_id:04x}")
-            # Extract ASCII target tag such as 16_NA_NA, 15_234_NA, 6_234_NA, 11_234_NA.
-            tag_match = _TARGET_TAG_RE.search(body[24:64])
-            tag_str = tag_match.group(1).decode("ascii", errors="ignore") if tag_match else ""
-            if tag_str and tag_str not in tags:
-                tags.append(tag_str)
-            # Extract pruned "<index>$<u32_le_hash>" records inside NW-OTA LID 0xe068.
-            if lid_id == 0xE068 and info["ota_type"] == "NW-OTA":
-                sec_hashes: list[int] = []
-                for m in _HASH_RECORD_RE.finditer(body):
-                    end = m.end()
-                    if end + 4 <= len(body):
-                        h_val = struct.unpack_from("<I", body, end)[0]
-                        if h_val != 0:
-                            sec_hashes.append(h_val)
-                combo_hash_entries += len(sec_hashes)
-                if tag_str:
-                    sections_by_tag.setdefault(tag_str, []).extend(sec_hashes)
+            if inner_magic == 0xCCAA:
+                # Packed 32 KB MCF chunk containing multiple TLV sub-records. Each sub-record
+                # carries its own target tag (e.g. 15_NA_NA followed by 15_214_05 in one chunk),
+                # so parse boundaries strictly to prevent foreign MCC hashes from bleeding across.
+                sub_cnt = struct.unpack_from("<I", body, 20)[0]
+                rpos = 32
+                for _ in range(sub_cnt):
+                    if rpos + 12 > len(body):
+                        break
+                    rlen, rid = struct.unpack_from("<II", body, rpos)
+                    if rlen < 12 or rpos + rlen > len(body):
+                        break
+                    tlen = body[rpos + 9]
+                    vcnt = struct.unpack_from("<H", body, rpos + 10)[0]
+                    if rpos + 12 + tlen > rpos + rlen:
+                        break
+                    raw_tag = body[rpos + 12 : rpos + 12 + tlen].decode("ascii", errors="ignore").strip("\x00")
+                    if _TARGET_TAG_RE.fullmatch(raw_tag.encode("ascii", errors="ignore")):
+                        tag_str = raw_tag
+                    else:
+                        sub_m = _TARGET_TAG_RE.search(body[rpos + 12 : min(rpos + rlen, rpos + 96)])
+                        tag_str = sub_m.group(1).decode("ascii", errors="ignore") if sub_m else ""
+                    if tag_str and tag_str not in tags:
+                        tags.append(tag_str)
+                    if lid_id == 0xE068 and rid == 0x6B73 and info["ota_type"] == "NW-OTA":
+                        sub_b = body[rpos : rpos + rlen]
+                        ipos = 12 + ((tlen + 3) & ~3)
+                        sub_hashes: list[int] = []
+                        items_read = 0
+                        while ipos + 4 <= len(sub_b) and items_read < vcnt:
+                            klen, vlen = struct.unpack_from("<HH", sub_b, ipos)
+                            val_off = ipos + 4 + klen
+                            if val_off + vlen > len(sub_b):
+                                break
+                            if vlen == 4:
+                                h_val = struct.unpack_from("<I", sub_b, val_off)[0]
+                                if h_val != 0:
+                                    sub_hashes.append(h_val)
+                            ipos += 4 + ((klen + vlen + 3) & ~3)
+                            items_read += 1
+                        combo_hash_entries += len(sub_hashes)
+                        if tag_str:
+                            sections_by_tag.setdefault(tag_str, []).extend(sub_hashes)
+                    rpos += rlen
+            else:
+                # Fallback for simplified synthetic/legacy sections without 0xCCAA framing.
+                tag_match = _TARGET_TAG_RE.search(body[24:64])
+                tag_str = tag_match.group(1).decode("ascii", errors="ignore") if tag_match else ""
+                if tag_str and tag_str not in tags:
+                    tags.append(tag_str)
+                if lid_id == 0xE068 and info["ota_type"] == "NW-OTA":
+                    sec_hashes: list[int] = []
+                    for m in _HASH_RECORD_RE.finditer(body):
+                        end = m.end()
+                        if end + 4 <= len(body):
+                            h_val = struct.unpack_from("<I", body, end)[0]
+                            if h_val != 0:
+                                sec_hashes.append(h_val)
+                    combo_hash_entries += len(sec_hashes)
+                    if tag_str:
+                        sections_by_tag.setdefault(tag_str, []).extend(sec_hashes)
         pos += s_len
 
     info["section_count"] = sections

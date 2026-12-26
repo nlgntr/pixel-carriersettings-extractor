@@ -3,6 +3,14 @@
 All notable changes to `pixel-carriersettings-extractor` are documented in this file.
 Versioning follows [Semantic Versioning](https://semver.org/) and is enforced automatically by [`.github/workflows/release.yml`](.github/workflows/release.yml).
 
+## v2.1.5 — 2026-12-26
+
+### Fixed
+- **MediaTek 32 KB NW-OTA chunk bleed**: `pixel_extractor/mcf.py` now parses packed `0xCCAA` / `0x6B73` sub-record boundaries inside 32 KB `.mcfnwota` sections instead of attributing all hashes in a chunk to the chunk's first tag. Previously, foreign operator sub-records sharing the same chunk leaked into UK/NA profiles (`15_214_05` Movistar Spain into O2 UK `15_NA_NA`, `6_204_04` Vodafone NL into Vodafone UK `6_NA_NA`, and `11_232_05` Three AT into Three UK `11_NA_NA`).
+- **Re-extracted Aug 2026 & Dec 2026 Pixel 11 DRDI manifests**: Regenerated `mdota/mdota_manifest.toml`, `mdota/markdown/*.md`, and `docs/carrier_data.pb` with exact UK `*_NA_NA` combo counts (`EE`: `506` hashes / `90` combos, `O2 UK`: `684` / `250`, `Vodafone UK`: `927` / `344`, `Three UK`: `402` / `175`).
+
+---
+
 ## v2.1.4 — 2026-12-26
 
 ### Fixed

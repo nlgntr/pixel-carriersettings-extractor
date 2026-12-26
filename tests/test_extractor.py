@@ -51,7 +51,7 @@ class ExtractorTests(unittest.TestCase):
         with pyproject_path.open("rb") as f:
             project_version = tomllib.load(f)["project"]["version"]
         self.assertEqual(__version__, project_version)
-        self.assertEqual(__version__, "2.1.4")
+        self.assertEqual(__version__, "2.1.5")
 
     def test_pixel_11_codenames_and_modem_families(self) -> None:
         """Verify Pixel 11 series codename mappings, ranks, and modem scoping."""

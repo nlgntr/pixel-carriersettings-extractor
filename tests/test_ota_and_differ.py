@@ -300,24 +300,32 @@ class OtaAndDifferTests(unittest.TestCase):
         self.assertTrue(drdi["valid"])
         self.assertEqual(drdi["set_count"], 1)
 
-        # Build synthetic NW-OTA for O2 (SBPID 15) with 15_NA_NA (UK/default) and 15_214_05 (Spain).
-        def _make_nwota_section(tag: bytes, h_list: list[int]) -> bytes:
-            recs = b"".join(f"{i}$".encode() + struct.pack("<I", h) for i, h in enumerate(h_list))
-            body = bytearray(64)
-            struct.pack_into("<I", body, 16, 0xE068)
-            body[28 : 28 + len(tag)] = tag
-            full_body = bytes(body) + recs
-            return struct.pack("<HHI", 4, 2, 8 + len(full_body)) + full_body
+        # Build synthetic 0xCCAA NW-OTA packing BOTH 15_NA_NA (UK/default) and 15_214_05 (Spain)
+        # inside ONE section — regression test ensuring multi-sub-record 32KB chunks never bleed.
+        def _make_nwota_subrecord(tag: bytes, h_list: list[int]) -> bytes:
+            items = bytearray()
+            for i, h in enumerate(h_list):
+                k = f"{i}$".encode()
+                v = struct.pack("<I", h)
+                pad_len = ((len(k) + len(v) + 3) & ~3) - (len(k) + len(v))
+                items += struct.pack("<HH", len(k), len(v)) + k + v + b"\x00" * pad_len
+            t_pad = ((len(tag) + 3) & ~3) - len(tag)
+            rlen = 12 + len(tag) + t_pad + len(items)
+            return struct.pack("<IIBBH", rlen, 0x6B73, 1, len(tag), len(h_list)) + tag + b"\x00" * t_pad + bytes(items)
+
+        sub_uk = _make_nwota_subrecord(b"15_NA_NA", [_HASH_SINGLE_CC_N1, 0x11223344, 0x55667788, 0])
+        sub_es = _make_nwota_subrecord(b"15_214_05", [0x99AABBCC])
+        sec_hdr = struct.pack("<8I", 0xCCAA, 1, len(sub_uk) + len(sub_es), 0xE068, 0xE068, 2, 0, 0)
+        full_body = sec_hdr + sub_uk + sub_es
+        packed_sec = struct.pack("<HHI", 4, 2, 8 + len(full_body)) + full_body
 
         hdr_body = b"NW-OTA\x00a900a-QPR_261007\x00" + b"\x00" * 16
         hdr_sec = struct.pack("<HHI", 4, 1, 8 + len(hdr_body)) + hdr_body
-        nwota = (
-            hdr_sec
-            + _make_nwota_section(b"15_NA_NA", [_HASH_SINGLE_CC_N1, 0x11223344, 0x55667788, 0])
-            + _make_nwota_section(b"15_214_05", [0x99AABBCC])
-        )
+        nwota = hdr_sec + packed_sec
         parsed = parse_mcf_bytes(nwota, "MTK_NWOTA_SBPID_15.mcfnwota")
+        self.assertEqual(parsed["target_tags"], ["15_NA_NA", "15_214_05"])
         self.assertEqual(parsed["uk_combo_hashes"], [_HASH_SINGLE_CC_N1, 0x11223344, 0x55667788])
+        self.assertEqual(parsed["sections_by_tag"]["15_214_05"], [0x99AABBCC])
 
         manifest = build_mdota_manifest(
             {"MTK_NWOTA_SBPID_15.mcfnwota": nwota},
