@@ -22,12 +22,12 @@ jobs:
       url: ${{ steps.deployment.outputs.page_url }}
     steps:
       - name: Checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
         with:
           fetch-depth: 0
 
       - name: Setup uv
-        uses: astral-sh/setup-uv@v5
+        uses: astral-sh/setup-uv@v10.4.2
         with:
           enable-cache: true
 
@@ -61,15 +61,12 @@ jobs:
       - name: Bump version and push tag
         id: tag_version
         if: github.ref == 'refs/heads/main'
-        uses: mathieudutour/github-tag-action@v6.2
+        uses: mathieudutour/github-tag-action@v7
         with:
           github_token: ${{ secrets.GITHUB_TOKEN }}
           custom_tag: ${{ steps.version_floor.outputs.custom_tag }}
           commit_analyzer_preset: conventionalcommits
-          custom_release_rules: |
-            #major:major
-            #minor:minor
-            #patch:patch
+          custom_release_rules: "#major:major,#minor:minor,#patch:patch"
 
       # 3. Create a GitHub Release using the bumped tag (restricted to main)
       - name: Create a GitHub Release
@@ -87,13 +84,13 @@ jobs:
 
       # 5. Deploy the compiled docs directory to GitHub Pages
       - name: Setup Pages
-        uses: actions/configure-pages@v5
+        uses: actions/configure-pages@v6
 
       - name: Upload artifact
-        uses: actions/upload-pages-artifact@v3
+        uses: actions/upload-pages-artifact@v5
         with:
           path: './docs'
 
       - name: Deploy to GitHub Pages
         id: deployment
-        uses: actions/deploy-pages@v4
+        uses: actions/deploy-pages@v5

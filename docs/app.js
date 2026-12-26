@@ -1094,14 +1094,14 @@ document.addEventListener('DOMContentLoaded', async () => {
     const parts = [];
 
     if (isAdded) {
-      parts.push('<details class="sub-disclosure" open><summary>Changes vs Baseline</summary><div class="diff-card-body" style="border-top:none;padding:0;"><div class="diff-line added">New carrier profile added in this build (not present in baseline).</div></div></details>');
+      parts.push('<details class="sub-disclosure" open><summary>Changes vs Baseline</summary><div class="diff-card-body"><div class="diff-line added">New carrier profile added in this build (not present in baseline).</div></div></details>');
     } else if (diff && (diff.total > 0 || diff.versionChanged)) {
       const dLines = [];
       if (diff.versionChanged) dLines.push(`<div class="diff-line modified">version: ${esc(diff.oldVersion)} → ${esc(diff.newVersion)}</div>`);
       diff.added.forEach(i => dLines.push(`<div class="diff-line added">+ ${esc(i.key)} = ${esc(formatJsonVal(i.newVal))}</div>`));
       diff.removed.forEach(i => dLines.push(`<div class="diff-line removed">- ${esc(i.key)} (was ${esc(formatJsonVal(i.oldVal))})</div>`));
       diff.modified.forEach(i => dLines.push(`<div class="diff-line modified">~ ${esc(i.key)}: ${esc(formatJsonVal(i.oldVal))} → ${esc(formatJsonVal(i.newVal))}</div>`));
-      parts.push(`<details class="sub-disclosure" open><summary>Changes vs Baseline (${dLines.length})</summary><div class="diff-card-body" style="border-top:none;padding:0;">${dLines.join('')}</div></details>`);
+      parts.push(`<details class="sub-disclosure" open><summary>Changes vs Baseline (${dLines.length})</summary><div class="diff-card-body">${dLines.join('')}</div></details>`);
     }
 
     const flat = flattenConfig(rec.configs || {});

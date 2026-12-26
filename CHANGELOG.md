@@ -3,6 +3,14 @@
 All notable changes to `pixel-carriersettings-extractor` are documented in this file.
 Versioning follows [Semantic Versioning](https://semver.org/) and is enforced automatically by [`.github/workflows/release.yml`](.github/workflows/release.yml).
 
+## v2.1.2 — 2026-12-26
+
+### Fixed
+- **Carrier Inspector `Raw Config & Diff` layout**: Scoped `.search-field` flex basis strictly to `.toolbar` so the drawer's filter input stays single-line with its search icon properly centered, preserved full readability of long snake_case config keys (e.g. `5g_icon_configuration`) in `.kv-row`, and moved `.diff-card-body` disclosure overrides into CSS.
+- **Zero GitHub Actions annotations**: Upgraded workflow actions to Node.js 24 releases (`checkout@v7`, `setup-uv@v10.4.2`, `configure-pages@v6`, `upload-pages-artifact@v5`, `deploy-pages@v5`, `create-pull-request@v8`, `github-tag-action@v7`) and formatted `custom_release_rules` as a comma-separated list (`#major:major,#minor:minor,#patch:patch`).
+
+---
+
 ## v2.1.1 — 2026-12-26
 
 ### Fixed

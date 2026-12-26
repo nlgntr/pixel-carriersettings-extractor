@@ -4,7 +4,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "pixel-carriersettings-extractor"
-version = "2.1.1"
+version = "2.1.2"
 description = "Automated Google Pixel OTA carrier settings, policy locks, and modem capability extractor & web showcase"
 readme = "README.md"
 requires-python = ">=3.13"

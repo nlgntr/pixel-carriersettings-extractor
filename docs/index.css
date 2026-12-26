@@ -377,6 +377,10 @@ select:focus-visible {
 
 .search-field {
     position: relative;
+    width: 100%;
+}
+
+.toolbar .search-field {
     flex: 1 1 260px;
     max-width: 420px;
 }
@@ -1063,13 +1067,16 @@ tbody th {
 
 .kv-key {
     color: var(--text-muted);
-    word-break: break-word;
+    flex: 0 0 auto;
+    max-width: 55%;
+    overflow-wrap: anywhere;
 }
 
 .kv-val {
     color: var(--text);
     text-align: end;
-    word-break: break-word;
+    min-width: 0;
+    overflow-wrap: anywhere;
 }
 
 /* Native details accordions inside inspector */
@@ -1078,6 +1085,11 @@ details.sub-disclosure {
     border: 1px solid var(--border);
     border-radius: var(--radius-sm);
     padding: 0.65rem 0.85rem;
+}
+
+details.sub-disclosure .diff-card-body {
+    border-top: none;
+    padding: 0;
 }
 
 details.sub-disclosure summary {
