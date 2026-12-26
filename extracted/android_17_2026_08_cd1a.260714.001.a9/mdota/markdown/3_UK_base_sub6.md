@@ -1,7 +1,7 @@
 # MediaTek M90 Capability Summary: 3_UK (base_sub6)
 
 - **Operator**: Three UK (SBPID 11)
-- **Modem Build**: a900a-MP_260716-260716-M-158803482026.0717.0002122.2532.00.0
+- **Modem Build**: a900a-MP_260716-260716-M-15880348
 - **DRDI Set Index**: 7 (10795 total combos)
 - **Matched UK NW-OTA Hashes**: 2053 / 2089
 - **Devices**: Pixel 11

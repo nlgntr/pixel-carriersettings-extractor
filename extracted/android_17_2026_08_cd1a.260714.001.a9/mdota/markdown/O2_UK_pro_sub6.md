@@ -1,7 +1,7 @@
 # MediaTek M90 Capability Summary: O2_UK (pro_sub6)
 
 - **Operator**: O2 UK (SBPID 15)
-- **Modem Build**: a900a-MP_260716-260716-M-158803482026.0717.0002122.2532.00.0
+- **Modem Build**: a900a-MP_260716-260716-M-15880348
 - **DRDI Set Index**: 5 (11805 total combos)
 - **Matched UK NW-OTA Hashes**: 1985 / 1985
 - **Devices**: Pixel 11 Pro, Pixel 11 Pro XL

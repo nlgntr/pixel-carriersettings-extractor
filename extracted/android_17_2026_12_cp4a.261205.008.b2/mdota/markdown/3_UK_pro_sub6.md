@@ -1,7 +1,7 @@
 # MediaTek M90 Capability Summary: 3_UK (pro_sub6)
 
 - **Operator**: Three UK (SBPID 11)
-- **Modem Build**: a900a-QPR_261007-261007-M-165371442026.1007.1215242.2532.00.0
+- **Modem Build**: a900a-QPR_261007-261007-M-16537144
 - **DRDI Set Index**: 5 (11811 total combos)
 - **Matched UK NW-OTA Hashes**: 2092 / 2092
 - **Devices**: Pixel 11 Pro, Pixel 11 Pro XL

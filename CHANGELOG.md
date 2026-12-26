@@ -3,6 +3,16 @@
 All notable changes to `pixel-carriersettings-extractor` are documented in this file.
 Versioning follows [Semantic Versioning](https://semver.org/) and is enforced automatically by [`.github/workflows/release.yml`](.github/workflows/release.yml).
 
+## v2.1.1 — 2026-12-26
+
+### Fixed
+- **Canonical MediaTek MCF baseband labels**: Stripped glued per-file MCF compiler timestamps (`2026.0717.*` / `2026.1007.*`) in `pixel_extractor/mcf.py` and prioritized `carrier_config_*` (`MCF_IMG_MD_Label`) so top-level `modem_build`, per-operator `modem_build`, Markdown sheets, `UK Spectrum & Combos`, and Carrier Inspector all display the same canonical baseband label.
+- **Dashboard favicon & GitHub icon**: Added `docs/favicon.svg` (eliminating the `/favicon.ico` 404), pinned Lucide to `1.96.0`, and replaced the removed `data-lucide="github"` icon with an inline Octocat SVG (eliminating repeated console warnings).
+- **Aligned OTA diff counts & newly added carrier UX**: Included added/removed carriers in `#diff-tab-count` and `Changed in OTA` counts so they match the `What Changed` list (`28` instead of `27`), added a `+ New` badge in the Policy Matrix `Changes` column, and added an explanatory banner in `Raw Config & Diff` for newly added carrier profiles.
+- **Header select dropdown truncation**: Widened `BUILD` and `COMPARE VS` selects on desktop so full build IDs (`CP4A.261205.008.B2`, `CD1A.260714.001.A9`) display without clipping.
+
+---
+
 ## v2.1.0 — 2026-12-26
 
 ### Added

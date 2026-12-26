@@ -440,9 +440,34 @@ document.addEventListener('DOMContentLoaded', async () => {
         if (d && (d.total > 0 || d.versionChanged)) {
           diffs[cFile] = d;
         }
+      } else {
+        diffs[cFile] = {
+          isAdded: true,
+          versionChanged: false,
+          oldVersion: null,
+          newVersion: rec.version,
+          added: [],
+          removed: [],
+          modified: [],
+          addedBands: [],
+          removedBands: [],
+          addedNrCa: [],
+          removedNrCa: [],
+          addedEndc: [],
+          removedEndc: [],
+          mdotaChanges: [],
+          total: 1,
+        };
       }
     }
     return diffs;
+  }
+
+  function countRemovedCarriers() {
+    const cur = currentDeviceData();
+    const base = baselineDeviceData();
+    if (!cur || !base) return 0;
+    return Object.keys(base.carriers || {}).filter(cFile => !cur.carriers?.[cFile]).length;
   }
 
   function pillForVolte(pol) {
@@ -563,7 +588,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     modemChip.textContent = devData.modem_label || devData.modem_family || '';
 
     const diffs = computeActiveDiffs();
-    const diffCount = Object.keys(diffs).length;
+    const diffCount = Object.keys(diffs).length + countRemovedCarriers();
     const tabCountEl = document.getElementById('diff-tab-count');
     tabCountEl.textContent = String(diffCount);
     tabCountEl.classList.toggle('hidden', diffCount === 0);
@@ -606,7 +631,9 @@ document.addEventListener('DOMContentLoaded', async () => {
         tr.className = 'matrix-row';
         tr.tabIndex = 0;
         const deltaHtml = d
-          ? `<button type="button" class="delta-btn" data-open-diff="${esc(cFile)}">Δ ${d.total || 'ver'}</button>`
+          ? (d.isAdded
+              ? `<button type="button" class="delta-btn delta-btn-added" data-open-diff="${esc(cFile)}">+ New</button>`
+              : `<button type="button" class="delta-btn" data-open-diff="${esc(cFile)}">Δ ${d.total || 'ver'}</button>`)
           : '<span class="pill pill-muted">—</span>';
 
         tr.innerHTML = `
@@ -700,11 +727,15 @@ document.addEventListener('DOMContentLoaded', async () => {
     }
 
     if (devData.modem_family === 'mediatek_m90' && hasDecodedCaps) {
+      const mtkBuild =
+        devData.mdota_modem_build ||
+        PRIMARY_MNOS.map(m => devData.carriers[m.file]?.mdota?.modem_build).find(Boolean) ||
+        'a900a';
       callout.innerHTML = `
         <div class="arch-callout">
           <div>
             <h3>Statically decoded MediaTek M90 DRDI + NW-OTA combinations</h3>
-            <p>Resolved from <code>modem-bundle.img.gz</code> (<code>SEGMmd1drdi_data</code>) and UK-applicable <code>vendor/etc/mdota/custom/*.mcfnwota</code> (<code>LID 0xe068</code>) hash lists for baseband <code>${esc(devData.mdota_modem_build || 'a900a')}</code>.</p>
+            <p>Resolved from <code>modem-bundle.img.gz</code> (<code>SEGMmd1drdi_data</code>) and UK-applicable <code>vendor/etc/mdota/custom/*.mcfnwota</code> (<code>LID 0xe068</code>) hash lists for baseband <code>${esc(mtkBuild)}</code>.</p>
           </div>
         </div>
       `;
@@ -887,8 +918,10 @@ document.addEventListener('DOMContentLoaded', async () => {
     document.getElementById('inspector-kicker').textContent = `${devData.friendly_name} · ${cFile} · v${rec.version}`;
     document.getElementById('inspector-title').textContent = friendlyCarrier(rec.carrier_name);
 
-    const baseRec = baselineDeviceData()?.carriers?.[cFile];
+    const baseData = baselineDeviceData();
+    const baseRec = baseData?.carriers?.[cFile];
     const diff = baseRec ? computeCarrierDiff(baseRec, rec) : null;
+    const isAdded = Boolean(baseData && !baseRec);
 
     // 1. Policy breakdown tab
     const pol = rec.policy || {};
@@ -1046,7 +1079,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     }
 
     // 4. Raw Config & Diff tab
-    renderInspectorConfig(rec, diff);
+    renderInspectorConfig(rec, diff, isAdded);
 
     inspectorBackdrop.classList.remove('hidden');
     inspectorPanel.classList.remove('hidden');
@@ -1055,12 +1088,14 @@ document.addEventListener('DOMContentLoaded', async () => {
     syncUrl();
   }
 
-  function renderInspectorConfig(rec, diff) {
+  function renderInspectorConfig(rec, diff, isAdded = false) {
     const container = document.getElementById('inspector-config-content');
     const q = (configSearch.value || '').trim().toLowerCase();
     const parts = [];
 
-    if (diff && (diff.total > 0 || diff.versionChanged)) {
+    if (isAdded) {
+      parts.push('<details class="sub-disclosure" open><summary>Changes vs Baseline</summary><div class="diff-card-body" style="border-top:none;padding:0;"><div class="diff-line added">New carrier profile added in this build (not present in baseline).</div></div></details>');
+    } else if (diff && (diff.total > 0 || diff.versionChanged)) {
       const dLines = [];
       if (diff.versionChanged) dLines.push(`<div class="diff-line modified">version: ${esc(diff.oldVersion)} → ${esc(diff.newVersion)}</div>`);
       diff.added.forEach(i => dLines.push(`<div class="diff-line added">+ ${esc(i.key)} = ${esc(formatJsonVal(i.newVal))}</div>`));
@@ -1181,8 +1216,10 @@ document.addEventListener('DOMContentLoaded', async () => {
   configSearch.addEventListener('input', () => {
     const devData = currentDeviceData();
     const rec = devData?.carriers?.[state.activeCarrierFile];
-    const baseRec = baselineDeviceData()?.carriers?.[state.activeCarrierFile];
-    if (rec) renderInspectorConfig(rec, baseRec ? computeCarrierDiff(baseRec, rec) : null);
+    const baseData = baselineDeviceData();
+    const baseRec = baseData?.carriers?.[state.activeCarrierFile];
+    const isAdded = Boolean(baseData && !baseRec);
+    if (rec) renderInspectorConfig(rec, baseRec ? computeCarrierDiff(baseRec, rec) : null, isAdded);
   });
 
   document.querySelectorAll('.filter-chip').forEach(btn => {

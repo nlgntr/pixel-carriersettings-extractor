@@ -51,7 +51,7 @@ class ExtractorTests(unittest.TestCase):
         with pyproject_path.open("rb") as f:
             project_version = tomllib.load(f)["project"]["version"]
         self.assertEqual(__version__, project_version)
-        self.assertEqual(__version__, "2.1.0")
+        self.assertEqual(__version__, "2.1.1")
 
     def test_pixel_11_codenames_and_modem_families(self) -> None:
         """Verify Pixel 11 series codename mappings, ranks, and modem scoping."""
@@ -162,7 +162,12 @@ class ExtractorTests(unittest.TestCase):
 
     def test_mcf_header_parser_and_manifest_toml(self) -> None:
         """Verify MediaTek MCF binary parsing extracts verified headers and hash counts."""
-        hdr_payload = b"\x00" * 12 + b"NW-OTA\x00\x00" + b"\x00" * 16 + b"a900a-QPR_261007-test"
+        hdr_payload = (
+            b"\x00" * 12
+            + b"NW-OTA\x00\x00"
+            + b"\x00" * 16
+            + b"a900a-QPR_261007-261007-M-165371442026.1007.1215202.2532.00.0"
+        )
         sec1 = struct.pack("<HHI", 4, 1, 8 + len(hdr_payload)) + hdr_payload
         records = (
             b"0$" + struct.pack("<I", 0x45464E74)
@@ -176,15 +181,21 @@ class ExtractorTests(unittest.TestCase):
         parsed = parse_mcf_bytes(mcf_bytes, "MTK_NWOTA_SBPID_16.mcfnwota")
         self.assertTrue(parsed["valid_header"])
         self.assertEqual(parsed["ota_type"], "NW-OTA")
-        self.assertEqual(parsed["modem_build"], "a900a-QPR_261007-test")
+        self.assertEqual(parsed["modem_build"], "a900a-QPR_261007-261007-M-16537144")
         self.assertIn("16_NA_NA", parsed["target_tags"])
         self.assertEqual(parsed["combo_hash_entries"], 3)
 
+        carrier_cfg = b"MCF_IMG_MD_Label=a900a-QPR_261007-261007-M-16537144\r\n"
         manifest = build_mdota_manifest(
-            {"MTK_NWOTA_SBPID_16.mcfnwota": mcf_bytes},
+            {
+                "MTK_NWOTA_SBPID_16.mcfnwota": mcf_bytes,
+                "carrier_config_a900a-QPR_261007-261007-M-165371442026.1007.1215242.2532.00.0": carrier_cfg,
+            },
             device_name="Pixel 11 Pro",
             codename="grizzly",
         )
+        self.assertEqual(manifest["modem_build"], "a900a-QPR_261007-261007-M-16537144")
+        self.assertEqual(manifest["uk_operators"][0]["modem_build"], "a900a-QPR_261007-261007-M-16537144")
         self.assertEqual(len(manifest["uk_operators"]), 1)
         self.assertEqual(manifest["uk_operators"][0]["profile"], "EE")
         toml_text = serialize_mdota_manifest_toml(manifest)

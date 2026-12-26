@@ -38,8 +38,20 @@ _NRRC_SET_MAGIC = b"\x00\x00\x05\x00\x00\x00\x00\x00"
 _HASH_SINGLE_CC_N1 = 0x45464E74  # Always hash[0] (single-CC n1A/A) in every NRRC set.
 _HASH_RECORD_RE = re.compile(rb"\d{1,5}\$")
 _TARGET_TAG_RE = re.compile(rb"(\d+_(?:NA|\d{3})_(?:NA|\d{2,3})|NA_NA_NA)")
+_MCF_TIMESTAMP_SUFFIX_RE = re.compile(r"20\d{2}\.\d{4}\.\d{6,8}(?:\.\d+)+$")
+_MCF_LABEL_RE = re.compile(r"MCF_IMG_MD_Label=([^\r\n]+)")
 _LOW_BANDS = {"B5", "B8", "B12", "B13", "B14", "B17", "B18", "B19", "B20", "B26", "B28", "B29", "B71",
               "n5", "n8", "n12", "n13", "n14", "n20", "n26", "n28", "n29", "n71"}
+
+
+def _normalize_mcf_modem_build(raw_label: str) -> str:
+    """Strips glued MCF compiler timestamp suffixes from a modem build label.
+
+    In binary ``.mcf*`` headers the 34-byte ``MCF_IMG_MD_Label`` string sits immediately
+    adjacent to a per-file build timestamp (e.g. ``2026.1007.1215202.2532.00.0``) without
+    a null terminator. Normalizing yields the canonical baseband label.
+    """
+    return _MCF_TIMESTAMP_SUFFIX_RE.sub("", raw_label.strip())
 
 TIER_DEVICES: dict[str, str] = {
     "pro_sub6": "Pixel 11 Pro, Pixel 11 Pro XL",
@@ -120,10 +132,10 @@ def parse_mcf_bytes(data: bytes, filename: str) -> dict[str, Any]:
     else:
         info["ota_type"] = "OTA"
 
-    # Extract the embedded baseband build string (e.g. a900a-MP_260716-260716-M-15880348...).
+    # Extract the embedded baseband build string (e.g. a900a-MP_260716-260716-M-15880348).
     build_match = re.search(rb"(a\d+[a-z]?-[A-Za-z0-9._-]+)", hdr_bytes)
     if build_match:
-        info["modem_build"] = build_match.group(1).decode("ascii", errors="ignore")
+        info["modem_build"] = _normalize_mcf_modem_build(build_match.group(1).decode("ascii", errors="ignore"))
 
     # Walk TLV-style sections (magic=4, type=u16, length=u32).
     pos = 0
@@ -485,12 +497,21 @@ def build_mdota_manifest(
     uk_operators: dict[str, dict[str, Any]] = {}
     uk_hashes_by_profile: dict[str, list[int]] = {}
 
+    # Inspect carrier_config_* metadata first so it sets the authoritative modem build label
+    # before iterating .mcf* files (since 'M' sorts before 'c').
+    for fname in sorted(files.keys()):
+        if not fname.startswith("carrier_config_"):
+            continue
+        carrier_config_text = files[fname].decode("utf-8", errors="replace").strip()
+        label_match = _MCF_LABEL_RE.search(carrier_config_text)
+        if label_match:
+            modem_build = _normalize_mcf_modem_build(label_match.group(1))
+        elif not modem_build:
+            modem_build = _normalize_mcf_modem_build(fname.removeprefix("carrier_config_"))
+
     for fname in sorted(files.keys()):
         raw = files[fname]
         if fname.startswith("carrier_config_"):
-            carrier_config_text = raw.decode("utf-8", errors="replace").strip()
-            if not modem_build:
-                modem_build = fname.removeprefix("carrier_config_")
             continue
         if not fname.lower().endswith((".mcfnwota", ".mcfopota", ".mcfota")):
             continue
@@ -517,7 +538,7 @@ def build_mdota_manifest(
                     "uk_combo_hash_count": 0,
                     "nwota_sha256": "",
                     "opota_sha256": "",
-                    "modem_build": entry["modem_build"] or modem_build,
+                    "modem_build": modem_build or entry["modem_build"],
                     "tiers": [],
                 },
             )

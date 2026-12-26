@@ -1,7 +1,7 @@
 # MediaTek M90 Capability Summary: O2_UK (fold_sub6)
 
 - **Operator**: O2 UK (SBPID 15)
-- **Modem Build**: a900a-QPR_261007-261007-M-165371442026.1007.1215242.2532.00.0
+- **Modem Build**: a900a-QPR_261007-261007-M-16537144
 - **DRDI Set Index**: 2 (5846 total combos)
 - **Matched UK NW-OTA Hashes**: 1688 / 1975
 - **Devices**: Pixel 11 Pro Fold
