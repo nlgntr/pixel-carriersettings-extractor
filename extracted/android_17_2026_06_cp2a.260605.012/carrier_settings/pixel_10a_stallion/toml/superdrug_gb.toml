@@ -47,10 +47,10 @@ hide_enable_2g = true
 hide_enhanced_4g_lte = true
 ims_reasoninfo_mapping = [ "510|Call completed elsewhere|1014", "*|Call is dropped due to Wi-Fi signal is degraded|1407" ]
 lte_rsrp_thresholds = [
-    18446744073709551490,
-    18446744073709551504,
-    18446744073709551510,
-    18446744073709551521
+    -126,
+    -112,
+    -106,
+    -95
 ]
 maxMessageSize = 3145728
 non_roaming_operator = [

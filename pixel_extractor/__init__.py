@@ -1,2 +1,3 @@
-# Pixel Carrier Settings & UE Capability Extractor Package
-__version__ = "1.0.0"
+"""Pixel CarrierSettings, Policy & Modem Capabilities Extractor package."""
+
+__version__ = "2.0.0"

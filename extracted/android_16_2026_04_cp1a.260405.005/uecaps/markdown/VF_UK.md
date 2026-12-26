@@ -3,32 +3,33 @@
 - **Carrier ID**: 19
 - **Modem Config Version**: 715188856
 - **Likely Device Model**: Pixel 7, Pixel 7 Pro, Pixel 7a, Pixel 8, Pixel 8 Pro, Pixel 8a, Pixel 9a, Pixel Fold
-- **Hardware Tier**: Shared profile (Exynos 5300 modem — all Pixel 7/8 series, Pixel 9a, Pixel Fold)
+- **Hardware Tier**: Shared profile (Exynos 5300 modem — Pixel 7/8 series, Pixel 9a, Pixel Fold)
 - **Supported Bands**: B1, B3, B7, B8, B20, B28, B32, B38, n1, n3, n7, n8, n20, n28, n75, n77, n78
 - **Max DL MIMO**: 4x4
 - **Max UL MIMO**: Yes (2x2)
 - **Max Modulation**: QAM256 DL / QAM256 UL
+- **Dual Low-Band CA**: Yes
 - **Total Combinations**: 732 (0 LTE-CA, 40 NR-CA, 265 EN-DC)
 
 ## Band Capabilities
 
 | Band | Max DL MIMO | Max DL BW | Max DL QAM | Max UL MIMO | Max UL BW | Max UL QAM |
 |------|-------------|-----------|------------|-------------|-----------|------------|
-| B1 | 4x4 | 20 MHz | QAM256 | 1x1 | 20 MHz | QAM64 |
-| B3 | 4x4 | 20 MHz | QAM256 | 1x1 | 20 MHz | QAM64 |
-| B7 | 4x4 | 20 MHz | QAM256 | 1x1 | 20 MHz | QAM64 |
-| B8 | 2x2 | 20 MHz | QAM256 | 1x1 | 20 MHz | QAM64 |
-| B20 | 2x2 | 20 MHz | QAM256 | 1x1 | 20 MHz | QAM64 |
-| B28 | 2x2 | 20 MHz | QAM256 | 1x1 | 20 MHz | QAM64 |
-| B32 | 2x2 | 20 MHz | QAM256 | N/A | N/A | N/A |
-| B38 | 4x4 | 20 MHz | QAM256 | 1x1 | 20 MHz | QAM64 |
+| B1 | E-UTRA | Class 1 | E-UTRA | E-UTRA | Class 1 | E-UTRA |
+| B3 | E-UTRA | Class 3 | E-UTRA | E-UTRA | Class 1 | E-UTRA |
+| B7 | E-UTRA | Class 3 | E-UTRA | E-UTRA | Class 1 | E-UTRA |
+| B8 | E-UTRA | Class 1 | E-UTRA | E-UTRA | Class 1 | E-UTRA |
+| B20 | E-UTRA | Class 1 | E-UTRA | E-UTRA | Class 1 | E-UTRA |
+| B28 | E-UTRA | Class 1 | E-UTRA | E-UTRA | Class 1 | E-UTRA |
+| B32 | E-UTRA | Class 1 | E-UTRA | N/A (SDL) | N/A | N/A |
+| B38 | E-UTRA | Class 1 | E-UTRA | E-UTRA | Class 1 | E-UTRA |
 | n1 | 1x1 | 20 MHz | QAM256 | 1x1 | 20 MHz | QAM64 |
 | n3 | 1x1 | 40 MHz | QAM256 | 1x1 | 40 MHz | QAM64 |
 | n7 | 1x1 | 50 MHz | QAM256 | 1x1 | 50 MHz | QAM64 |
 | n8 | 1x1 | 20 MHz | QAM64 | 1x1 | 20 MHz | QAM64 |
 | n20 | 1x1 | 20 MHz | QAM64 | 1x1 | 20 MHz | QAM64 |
 | n28 | 1x1 | 20 MHz | QAM64 | 1x1 | 20 MHz | QAM64 |
-| n75 | 1x1 | 10 MHz | QAM64 | N/A | N/A | N/A |
+| n75 | 1x1 | 10 MHz | QAM64 | N/A (SDL) | N/A | N/A |
 | n77 | 2x2 | 100 MHz | QAM256 | 2x2 | 100 MHz | QAM256 |
 | n78 | 2x2 | 100 MHz | QAM256 | 2x2 | 100 MHz | QAM256 |
 

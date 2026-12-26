@@ -3,127 +3,232 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Pixel Carrier Configs — UK Carrier Settings & UE Capabilities</title>
-    <meta name="description" content="UK carrier settings and UE radio capability profiles for Google Pixel 7 through Pixel 11 series devices.">
-    <!-- Google Font & Lucide Icons -->
-    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700&display=swap" rel="stylesheet">
-    <script src="https://unpkg.com/lucide@latest"></script>
+    <title>Pixel Carrier Configs — UK Policies, Spectrum &amp; OTA Diffs</title>
+    <meta name="description" content="Explore Google Pixel carrier policies, locked toggles, UK 4G/5G spectrum & band combos (like n75), and version-to-version OTA diffs.">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+    <script src="https://unpkg.com/lucide@latest" defer></script>
     <link rel="stylesheet" href="index.css">
 </head>
 <body>
-    <div id="loading" class="loading-overlay">Loading carrier data…</div>
+    <div id="loading" class="loading-overlay" role="status" aria-live="polite">
+        <span class="loading-spinner" aria-hidden="true"></span>
+        <span>Loading Pixel carrier database…</span>
+    </div>
+
     <header class="app-header">
-        <div class="logo-area">
-            <i data-lucide="radio-tower" class="logo-icon"></i>
-            <div>
-                <h1>Pixel Carrier Configs</h1>
-                <p>UK carrier settings &amp; modem capabilities for Pixel 7 to 11 series</p>
+        <div class="header-top">
+            <div class="logo-area">
+                <span class="logo-badge" aria-hidden="true">
+                    <i data-lucide="radio-tower"></i>
+                </span>
+                <div>
+                    <h1>Pixel Carrier Configs</h1>
+                    <p>UK carrier policies, calling locks, 4G/5G spectrum &amp; OTA diffs</p>
+                </div>
             </div>
-        </div>
-        
-        <div class="selectors">
-            <a href="https://github.com/nlgntr/pixel-carriersettings-extractor" target="_blank" class="github-link-btn" title="View Source on GitHub">
-                <i data-lucide="github"></i> GitHub Repository
+            <a href="https://github.com/nlgntr/pixel-carriersettings-extractor" target="_blank" rel="noopener noreferrer" class="github-link-btn">
+                <i data-lucide="github" aria-hidden="true"></i>
+                <span>GitHub</span>
             </a>
+        </div>
+
+        <div class="controls-bar" role="region" aria-label="Device and build selectors">
             <div class="select-wrapper">
-                <label for="build-select">Build ID</label>
+                <label for="device-select">Device</label>
+                <select id="device-select"></select>
+            </div>
+            <div class="select-wrapper">
+                <label for="build-select">Build</label>
                 <select id="build-select"></select>
             </div>
             <div class="select-wrapper">
-                <label for="device-select">Device Variant</label>
-                <select id="device-select"></select>
+                <label for="compare-select">Compare vs</label>
+                <select id="compare-select"></select>
             </div>
+            <div class="modem-chip" id="modem-chip" aria-live="polite"></div>
         </div>
     </header>
 
     <main class="app-main">
-        <!-- Feature Matrix Table Section -->
-        <section class="section-card matrix-section">
-            <div class="card-header">
-                <h2><i data-lucide="layout-grid"></i> UK Carrier Feature Matrix</h2>
-                <span class="badge">UK Profiles</span>
+        <!-- Primary View Mode Tablist -->
+        <nav class="view-tabs" aria-label="Dashboard views">
+            <div class="tablist" role="tablist" aria-label="Dashboard views">
+                <button type="button" role="tab" id="tab-matrix" class="view-tab" aria-selected="true" data-view="matrix">
+                    <i data-lucide="layout-grid" aria-hidden="true"></i>
+                    <span>Policy Matrix</span>
+                </button>
+                <button type="button" role="tab" id="tab-spectrum" class="view-tab" aria-selected="false" data-view="spectrum">
+                    <i data-lucide="waves" aria-hidden="true"></i>
+                    <span>UK Spectrum &amp; Combos</span>
+                </button>
+                <button type="button" role="tab" id="tab-diff" class="view-tab" aria-selected="false" data-view="diff">
+                    <i data-lucide="git-compare-arrows" aria-hidden="true"></i>
+                    <span>What Changed</span>
+                    <span class="tab-count hidden" id="diff-tab-count">0</span>
+                </button>
             </div>
-            <div class="matrix-filters">
-                <span class="filter-label"><i data-lucide="filter"></i> Filter by Support:</span>
-                <label class="filter-checkbox-label">
-                    <input type="checkbox" id="filter-volte"> 4G Calling (VoLTE)
-                </label>
-                <label class="filter-checkbox-label">
-                    <input type="checkbox" id="filter-vowifi"> WiFi Calling (VoWiFi)
-                </label>
-                <label class="filter-checkbox-label">
-                    <input type="checkbox" id="filter-sa5g"> 5G+ (5G SA)
-                </label>
-                <label class="filter-checkbox-label">
-                    <input type="checkbox" id="filter-vonr"> 5G Calling (VoNR)
-                </label>
-                <label class="filter-checkbox-label">
-                    <input type="checkbox" id="filter-satellite"> Satellite
-                </label>
-            </div>
-            <div class="table-container">
-                <table id="matrix-table">
-                    <thead>
-                        <tr>
-                            <th>Carrier</th>
-                            <th>4G Calling<br><span class="th-sub">(VoLTE)</span></th>
-                            <th>WiFi Calling<br><span class="th-sub">(VoWiFi)</span></th>
-                            <th>5G+<br><span class="th-sub">(5G SA)</span></th>
-                            <th>5G Calling<br><span class="th-sub">(VoNR)</span></th>
-                            <th>Satellite</th>
-                            <th>APNs</th>
-                            <th>UE Aggregation</th>
-                        </tr>
-                    </thead>
-                    <tbody id="matrix-body">
-                        <!-- Populated by JavaScript -->
-                    </tbody>
-                </table>
+        </nav>
+
+        <!-- VIEW 1: Policy & Feature Matrix -->
+        <section role="tabpanel" id="panel-matrix" aria-labelledby="tab-matrix" class="view-panel">
+            <div class="panel-inner">
+                <div class="highlights-grid" id="highlights-grid" aria-live="polite"></div>
+
+                <div class="section-card">
+                    <div class="toolbar">
+                        <div class="search-field">
+                            <i data-lucide="search" aria-hidden="true"></i>
+                            <input type="search" id="carrier-search" placeholder="Search carrier or MVNO (e.g. EE, O2, Sky, Giffgaff)…">
+                        </div>
+                        <div class="filter-chips" role="group" aria-label="Quick filters">
+                            <button type="button" class="filter-chip" data-filter="mno" aria-pressed="false">MNOs only</button>
+                            <button type="button" class="filter-chip" data-filter="locked" aria-pressed="false">Locked / Forced</button>
+                            <button type="button" class="filter-chip" data-filter="sa5g" aria-pressed="false">5G SA</button>
+                            <button type="button" class="filter-chip" data-filter="vonr" aria-pressed="false">VoNR</button>
+                            <button type="button" class="filter-chip" data-filter="satellite" aria-pressed="false">Satellite</button>
+                            <button type="button" class="filter-chip" data-filter="changed" aria-pressed="false">Changed in OTA</button>
+                        </div>
+                    </div>
+
+                    <div tabindex="0" role="region" aria-labelledby="matrix-caption" class="table-wrapper">
+                        <table id="matrix-table">
+                            <caption id="matrix-caption" class="sr-only">UK carrier calling policies, feature toggles, radio capabilities, and OTA changes</caption>
+                            <thead>
+                                <tr>
+                                    <th scope="col">Carrier</th>
+                                    <th scope="col">4G Calling<span class="th-sub">VoLTE</span></th>
+                                    <th scope="col">Wi-Fi Calling<span class="th-sub">VoWiFi</span></th>
+                                    <th scope="col">5G SA<span class="th-sub">5G+</span></th>
+                                    <th scope="col">5G Calling<span class="th-sub">VoNR</span></th>
+                                    <th scope="col">Locks &amp; Safety<span class="th-sub">UI / 2G / Sat</span></th>
+                                    <th scope="col">Radio / Modem<span class="th-sub">Bands &amp; Combos</span></th>
+                                    <th scope="col">Changes<span class="th-sub">vs Baseline</span></th>
+                                </tr>
+                            </thead>
+                            <tbody id="matrix-body"></tbody>
+                        </table>
+                    </div>
+                </div>
             </div>
         </section>
 
-        <!-- Details Display Pane -->
-        <section class="section-card details-pane hidden" id="details-pane">
-            <button class="btn-close-details" onclick="closeDetails()" title="Close Details Panel">
-                <i data-lucide="x"></i>
-            </button>
-            <div class="tab-bar">
-                <button class="tab-btn active" data-tab="uecaps-tab"><i data-lucide="radio"></i> Radio Capabilities</button>
-                <button class="tab-btn" data-tab="apns-tab"><i data-lucide="database"></i> APNs</button>
-                <button class="tab-btn" data-tab="configs-tab"><i data-lucide="settings"></i> Framework Settings</button>
+        <!-- VIEW 2: UK Spectrum & Band Combo Explorer -->
+        <section role="tabpanel" id="panel-spectrum" aria-labelledby="tab-spectrum" class="view-panel" hidden="until-found">
+            <div class="panel-inner">
+                <div id="spectrum-arch-callout"></div>
+
+                <div class="section-card" id="spectrum-matrix-card">
+                    <div class="card-header">
+                        <div>
+                            <h2><i data-lucide="antenna" aria-hidden="true"></i> UK MNO Spectrum Support Matrix</h2>
+                            <p class="card-subtitle">Compare exact LTE &amp; 5G NR band support across EE, O2, Vodafone, and Three on this device.</p>
+                        </div>
+                    </div>
+                    <div tabindex="0" role="region" aria-labelledby="spectrum-caption" class="table-wrapper">
+                        <table id="spectrum-table">
+                            <caption id="spectrum-caption" class="sr-only">Side-by-side UK MNO LTE and 5G NR spectrum band matrix</caption>
+                            <thead id="spectrum-head"></thead>
+                            <tbody id="spectrum-body"></tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <div class="section-card" id="combo-explorer-card">
+                    <div class="card-header">
+                        <div>
+                            <h2><i data-lucide="layers" aria-hidden="true"></i> Cross-Carrier Band Combo Query</h2>
+                            <p class="card-subtitle">Filter NR-CA and EN-DC combinations across all four UK MNOs simultaneously.</p>
+                        </div>
+                    </div>
+                    <div class="toolbar">
+                        <div class="search-field">
+                            <i data-lucide="search" aria-hidden="true"></i>
+                            <input type="search" id="global-combo-search" placeholder="Query bands (e.g. n75, B20 + B28, n28 + n78)…">
+                        </div>
+                        <div class="filter-chips" role="group" aria-label="Preset band queries">
+                            <button type="button" class="preset-chip" data-query="n75">n75 (1400 MHz SDL)</button>
+                            <button type="button" class="preset-chip" data-query="B20 + B28">B20 + B28 (Dual Low)</button>
+                            <button type="button" class="preset-chip" data-query="n28 + n78">n28 + n78</button>
+                            <button type="button" class="preset-chip" data-query="n40">n40 (2300 MHz)</button>
+                            <button type="button" class="preset-chip" data-query="B32">B32 (LTE SDL)</button>
+                        </div>
+                    </div>
+                    <div class="mno-combo-grid" id="mno-combo-grid"></div>
+                </div>
+            </div>
+        </section>
+
+        <!-- VIEW 3: What Changed (OTA Diff) -->
+        <section role="tabpanel" id="panel-diff" aria-labelledby="tab-diff" class="view-panel" hidden="until-found">
+            <div class="panel-inner">
+                <div class="section-card">
+                    <div class="card-header diff-header">
+                        <div>
+                            <h2><i data-lucide="git-compare-arrows" aria-hidden="true"></i> Change Explorer</h2>
+                            <p class="card-subtitle" id="diff-subtitle"></p>
+                        </div>
+                        <div class="diff-mode-controls">
+                            <div class="segmented" role="group" aria-label="Diff mode">
+                                <button type="button" class="seg-btn active" id="diff-mode-build" aria-pressed="true">Build vs Build</button>
+                                <button type="button" class="seg-btn" id="diff-mode-device" aria-pressed="false">Device vs Device</button>
+                            </div>
+                            <div class="select-wrapper inline-select hidden" id="diff-peer-wrap">
+                                <label for="diff-peer-select">Compare Device</label>
+                                <select id="diff-peer-select"></select>
+                            </div>
+                        </div>
+                    </div>
+                    <div id="diff-results" class="diff-results"></div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Carrier Inspector Drawer / Panel -->
+        <aside class="inspector-backdrop hidden" id="inspector-backdrop" aria-hidden="true"></aside>
+        <section class="inspector-panel hidden" id="inspector-panel" role="dialog" aria-modal="true" aria-labelledby="inspector-title">
+            <header class="inspector-header">
+                <div>
+                    <div class="inspector-kicker" id="inspector-kicker"></div>
+                    <h2 id="inspector-title">Carrier Details</h2>
+                </div>
+                <button type="button" class="btn-icon-close" id="btn-close-inspector" aria-label="Close carrier details">
+                    <i data-lucide="x" aria-hidden="true"></i>
+                </button>
+            </header>
+
+            <div class="inspector-tablist" role="tablist" aria-label="Carrier details sections">
+                <button type="button" role="tab" id="itab-policy" class="inspector-tab" aria-selected="true" data-itab="policy">Policy Breakdown</button>
+                <button type="button" role="tab" id="itab-radio" class="inspector-tab" aria-selected="false" data-itab="radio">Radio &amp; Combos</button>
+                <button type="button" role="tab" id="itab-apns" class="inspector-tab" aria-selected="false" data-itab="apns">APNs</button>
+                <button type="button" role="tab" id="itab-config" class="inspector-tab" aria-selected="false" data-itab="config">Raw Config &amp; Diff</button>
             </div>
 
-            <div class="tab-content active" id="uecaps-tab">
-                <div class="search-bar combo-search-bar" style="margin-bottom: 1.25rem;">
-                    <input type="text" id="combo-search" placeholder="Search combinations (e.g. n28, n78)...">
-                    <i data-lucide="search"></i>
-                </div>
-                <div class="uecap-grid" id="uecaps-list">
-                    <!-- Populated by JavaScript -->
-                </div>
-            </div>
-
-            <div class="tab-content" id="apns-tab">
-                <div class="apn-grid" id="apn-list">
-                    <!-- Populated by JavaScript -->
-                </div>
-            </div>
-
-            <div class="tab-content" id="configs-tab">
-                <div class="search-bar">
-                    <input type="text" id="config-search" placeholder="Search configuration parameters...">
-                    <i data-lucide="search"></i>
-                </div>
-                <div class="config-grid" id="config-list">
-                    <!-- Populated by JavaScript -->
+            <div class="inspector-body">
+                <div role="tabpanel" id="ipanel-policy" aria-labelledby="itab-policy" class="inspector-tabpanel"></div>
+                <div role="tabpanel" id="ipanel-radio" aria-labelledby="itab-radio" class="inspector-tabpanel" hidden="until-found"></div>
+                <div role="tabpanel" id="ipanel-apns" aria-labelledby="itab-apns" class="inspector-tabpanel" hidden="until-found"></div>
+                <div role="tabpanel" id="ipanel-config" aria-labelledby="itab-config" class="inspector-tabpanel" hidden="until-found">
+                    <div class="panel-inner-pad">
+                        <div class="search-field" style="margin-bottom: 1rem;">
+                            <i data-lucide="search" aria-hidden="true"></i>
+                            <input type="search" id="config-search" placeholder="Filter config keys or values…">
+                        </div>
+                        <div id="inspector-config-content"></div>
+                    </div>
                 </div>
             </div>
         </section>
     </main>
 
     <footer class="app-footer">
-        <p>Built with ❤️ for the Android developer community. Natively parsed from stock Google Pixel factory partitions. This showcase displays UK profiles—feel free to fork this project to host other regions for your own site.</p>
-        <p>Explore the raw extraction summaries directly on <a href="https://github.com/nlgntr/pixel-carriersettings-extractor" target="_blank">GitHub</a> | Compatible with <a href="https://github.com/h4wkd3v/pixel-carriersettings-toolbox" target="_blank">pixel-carriersettings-toolbox</a></p>
+        <p>Parsed directly from official Google Pixel OTA &amp; factory partitions. No fabricated modem capabilities — MediaTek MCF containers display verified header metadata and hash counts only.</p>
+        <p>
+            <a href="https://github.com/nlgntr/pixel-carriersettings-extractor" target="_blank" rel="noopener noreferrer">Source &amp; Documentation</a>
+            ·
+            <a href="https://github.com/h4wkd3v/pixel-carriersettings-toolbox" target="_blank" rel="noopener noreferrer">pixel-carriersettings-toolbox</a>
+        </p>
     </footer>
 
     <script src="app.js"></script>

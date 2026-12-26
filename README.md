@@ -1,301 +1,172 @@
-# 📱 Pixel Carrier Settings & UE Capability Extractor
+# Pixel CarrierSettings & Modem Capabilities Extractor (v2.0.0)
 
-This repository provides automated, dependency-free tools to extract, decode, and analyze carrier configurations, modem SQLite databases, and UE (User Equipment) radio capability profiles directly from Google Pixel factory firmware images.
-
-It is designed for cellular configuration enthusiasts, baseband researchers, and developers customizing network behavior on rooted Google Pixel devices.
+Automated extraction, accurate decoding, semantic version-to-version diffing, and an interactive web dashboard for Google Pixel carrier configurations, calling/network policy locks, and modem capabilities across **Exynos** (Pixel 6–10) and **MediaTek M90** (Pixel 11+) devices. See [`CHANGELOG.md`](CHANGELOG.md) for release notes.
 
 ---
 
-## 🛠️ Supported Architectures & Devices
+## Returning After Months? Quick Runbook
 
-While the scripts are generic and will parse carrier settings from any Pixel factory image, the UE capability extraction and built-in heuristics are optimized for **Pixel 7+ devices** running **Android 16+**:
+Everything is automated via `uv` and surgical HTTP Range streaming — you never need to manually download 4 GB factory images anymore.
 
-| Codename | Friendly Name | SoC / Modem | Carrier Settings | UE Capabilities |
-| :--- | :--- | :--- | :---: | :---: |
-| `blazer` | **Pixel 10 Pro** | Tensor G5 / Exynos 5400 | ✅ | ✅ |
-| `mustang` | **Pixel 10 Pro XL** | Tensor G5 / Exynos 5400 | ✅ | ✅ |
-| `rango` | **Pixel 10 Pro Fold** | Tensor G5 / Exynos 5400 | ✅ | ✅ |
-| `frankel` | **Pixel 10** | Tensor G5 / Exynos 5400 | ✅ | ✅ |
-| `stallion` | **Pixel 10a** | Tensor G5 / Exynos 5400 | ✅ | ✅ |
-| `tokay` | **Pixel 9** | Tensor G4 / Exynos 5400 | ✅ | ✅ |
-| `caiman` | **Pixel 9 Pro** | Tensor G4 / Exynos 5400 | ✅ | ✅ |
-| `komodo` | **Pixel 9 Pro XL** | Tensor G4 / Exynos 5400 | ✅ | ✅ |
-| `comet` | **Pixel 9 Pro Fold** | Tensor G4 / Exynos 5400 | ✅ | ✅ |
-| `tegu` | **Pixel 9a** | Tensor G4 / Exynos 5400 | ✅ | ✅ |
-| `shiba` | **Pixel 8** | Tensor G3 / Exynos 5300 | ✅ | ✅ |
-| `husky` | **Pixel 8 Pro** | Tensor G3 / Exynos 5300 | ✅ | ✅ |
-| `akita` | **Pixel 8a** | Tensor G3 / Exynos 5300 | ✅ | ✅ |
-| `panther` | **Pixel 7** | Tensor G2 / Exynos 5300 | ✅ | ✅ |
-| `cheetah` | **Pixel 7 Pro** | Tensor G2 / Exynos 5300 | ✅ | ✅ |
-| `lynx` | **Pixel 7a** | Tensor G2 / Exynos 5300 | ✅ | ✅ |
-| `felix` | **Pixel Fold** | Tensor G2 / Exynos 5300 | ✅ | ✅ |
-| `oriole` | **Pixel 6** | Tensor G1 / Exynos 5123 | ✅ | ❌ |
-| `raven` | **Pixel 6 Pro** | Tensor G1 / Exynos 5123 | ✅ | ❌ |
-| `bluejay` | **Pixel 6a** | Tensor G1 / Exynos 5123 | ✅ | ❌ |
+```bash
+# 1. Check developers.google.com/android/ota and stream only new builds (~7–50 MB/device)
+uv run pixel-extractor sync-otas --compile
 
-> **Note:** Pixel 6 series devices (Tensor G1 / Exynos 5123) store UE capability data in a proprietary `cfg.db`/`confseqs` format inside `/firmware/carrierconfig/`, not as extractable `.binarypb` files. Carrier settings extraction works for all devices, but UE capability extraction requires Pixel 7 or newer.
+# 2. Inspect what changed between the previous and latest builds
+uv run pixel-extractor diff --device blazer
+uv run pixel-extractor diff --device grizzly
 
----
-
-## 📂 Extracted Workspace Directory Structure
-
-All outputs are grouped under a top-level directory named after the **Android Version, Release Date, and Build ID** to keep builds isolated. Model configurations that share the same firmware block are automatically deduplicated at the file level to prevent redundancy, while framework settings are isolated per model to preserve unique carrier feature flags:
-
+# 3. Preview the interactive dashboard locally
+uv run pixel-extractor serve
+# → open http://localhost:8000/
 ```
-extracted/
-└── android_17_july_2026_cp2a.260705.006/             # Grouped by Android version & Build ID
-    ├── carrier_settings/                            # 1. Framework Carrier Settings (.pb + .toml)
-    │   ├── pixel_10a_stallion/                     # Isolated by device variant to prevent overwriting
-    │   │   ├── carrier_list.pb                      # Global SIM-matching rule lookup binary
-    │   │   ├── ee_gb.pb                             # Raw carrier configuration binary protobuf
-    │   │   ├── ...
-    │   │   └── toml/                                # Natively decoded carrier configs (editable TOMLs)
-    │   │       ├── ee_gb.toml                       # e.g., EE UK configuration (APNs, IMS settings)
-    │   │       └── ...
-    │   └── pixel_10_pro_blazer/
-    │       ├── carrier_list.pb
-    │       ├── ee_gb.pb
-    │       └── toml/
-    │           └── ee_gb.toml
-    │
-    ├── cfg_db/                                      # 2. Low-level Modem NV Configurations
-    │   ├── pixel_10a_stallion/                      # Isolated by device variant to prevent overwriting
-    │   │   └── cfg.db                               # SQLite modem carrier policy database
-    │   └── pixel_10_pro_blazer/
-    │       └── cfg.db
-    │
-    └── uecaps/                                      # 3. Modem Radio Capability Profiles (unified build)
-        ├── bin/                                     # Raw .bin files for uecaps.hennes.xyz upload
-        │   ├── EE_122181298464.bin
-        │   └── O2_UK_261620682585876042.bin
-        ├── binarypb/                                # Binary protobuf capability descriptors
-        │   └── EE_122181298464.binarypb
-        └── markdown/                                # Translated human-readable combination sheets
-            ├── EE_122181298464.md
-            └── O2_UK_261620682585876042.md          # Bands, MIMO, Modulation, and CA classification
+
+If you just want to preview what new OTAs are available without downloading anything:
+
+```bash
+uv run pixel-extractor sync-otas --dry-run
 ```
 
 ---
 
-## 🔬 Included Extraction Subcommands
+## Supported Devices & Modem Architectures
 
-### 1. Unified Extractor (`extract-all`)
-Runs all three sub-extractors (`extract-carrier-settings`, `extract-cfg-db`, and `extract-uecaps`) sequentially. It automatically scans the workspace directory, mounts partition images, handles file-level deduplication, and generates the nested directory structure.
+| Generation | Codenames | Modem Family | Partition Format | Radio Capability Source |
+| :--- | :--- | :--- | :--- | :--- |
+| **Pixel 11 Series** | `grizzly` (11 Pro), `cubs` (11), `yogi` (11 Pro Fold), `kodiak` (11 Pro XL) | **MediaTek M90** (`a900a-MP`) | **EROFS** | Verified `mdota_manifest.toml` (headers, SBPIDs, combo-hash counts, SHA-256) |
+| **Pixel 10 Series** | `blazer` (10 Pro), `mustang` (10 Pro XL), `frankel` (10), `rango` (10 Pro Fold), `stallion` (10a) | **Exynos 5400** | **ext4** | Shannon `uecapconfig/*.binarypb` (hashed, per-tier) + `ap_plmn_mapping.binarypb` + `cfg.db` |
+| **Pixel 9 Series** | `caiman` (9 Pro), `komodo` (9 Pro XL), `tokay` (9), `comet` (9 Pro Fold) | **Exynos 5400** | **ext4** | Shannon `uecapconfig/*.binarypb` (hashed, per-tier) + `ap_plmn_mapping.binarypb` + `cfg.db` |
+| **Pixel 9a / 8 / 7 / Fold** | `tegu`, `husky`, `shiba`, `akita`, `cheetah`, `panther`, `lynx`, `felix`, `tangorpro` | **Exynos 5300** | **ext4** | Shannon `uecapconfig/*.binarypb` (legacy shared) + `ap_plmn_mapping.binarypb` + `cfg.db` |
+| **Pixel 6 Series** | `oriole`, `raven`, `bluejay` | **Exynos 5123** | **ext4** | Shannon `cfg.db` only |
 
-```bash
-uv run pixel-extractor extract-all [-i/--image <path_to_factory_zip>] [-c/--country <codes>]
+> **Accuracy Guarantee:** We **never fabricate band combinations**. On MediaTek Pixel 11+, `vendor/etc/mdota/custom/*.mcfnwota` and `*.mcfopota` store pruned 32-bit combo hashes referencing compiled `modem.img` tables rather than cleartext 3GPP combo lists. The extractor records only verified header metadata, SBPID mappings (`16` = EE, `15` = O2, `6` = Vodafone, `11` = Three), hash counts, and SHA-256 digests.
+
+---
+
+## Architecture
+
+```mermaid
+flowchart LR
+    OTA["Google OTA Catalog<br/>developers.google.com/android/ota"] --> SYNC["pixel-extractor sync-otas"]
+    LOCAL["Local factory/OTA ZIP"] --> EXT["extractor.py"]
+    SYNC --> RANGE["ota.py: HTTP Range CrAU v2<br/>ext4 & pure-Python EROFS"]
+    RANGE --> EXT
+    EXT --> CS["CarrierSettings<br/>(.pb -> .toml)"]
+    EXT --> UE["Exynos uecapconfig<br/>+ fixed 3GPP BCD PLMN"]
+    EXT --> MCF["mcf.py: MediaTek MCF<br/>-> mdota_manifest.toml"]
+    CS --> COMP["compiler.py<br/>docs/carrier_data.pb"]
+    UE --> COMP
+    MCF --> COMP
+    COMP --> DIFF["differ.py<br/>CLI & PR Diff Reports"]
+    COMP --> UI["docs/ Interactive Dashboard<br/>Policy Matrix · Spectrum · Diff"]
 ```
 
-### 2. Framework Carrier Settings Only (`extract-carrier-settings`)
-Extracts **only** carrier configuration `.pb` files from `product.img` and compiles them to TOML. Requires a factory image **per device** since carrier feature flags (5G SA, VoNR, satellite, VoWiFi) differ between models.
+### How HTTP Range Extraction Works
+Full Pixel OTA ZIPs store `payload.bin` uncompressed (`ZIP_STORED`). `pixel_extractor/ota.py` reads the ZIP/ZIP64 central directory and `CrAU` v2 `DeltaArchiveManifest`, maps destination block extents with `bisect`, and lazily fetches/decompresses only the blocks needed to traverse `/etc/CarrierSettings`, `/firmware/uecapconfig`, and `/etc/mdota/custom`:
+- **~7 MB downloaded per EROFS Pixel 11 device** (out of a ~4 GB OTA ZIP)
+- **~50 MB downloaded per ext4 device**, with `vendor` deduplicated once per `(build_id, modem_family)`
 
-```bash
-# Extract carrier settings from all factory images in the current directory
-uv run pixel-extractor extract-carrier-settings
+---
 
-# Extract from a single device
-uv run pixel-extractor extract-carrier-settings -i blazer-cp2a.260705.006-factory-*.zip
-```
+## CLI Reference
 
-### 3. UE Capabilities Only (`extract-uecaps`)
-Extracts **only** UE radio capability profiles from `vendor.img`. This is significantly faster than `extract-all` and benefits from a key optimization:
+| Command | Description |
+| :--- | :--- |
+| `pixel-extractor sync-otas [--devices ...] [--country gb] [--dry-run] [--compile]` | Discover missing global OTAs from Google and stream them directly via HTTP Range requests. |
+| `pixel-extractor extract-all [-i <zip-or-url>] [-c gb]` | Run CarrierSettings, modem config/MCF, and UE capability extraction for a local factory/OTA ZIP or HTTPS OTA URL. |
+| `pixel-extractor extract-carrier-settings [-i <zip-or-url>] [-c gb]` | Extract only framework `CarrierSettings` (`.pb` + `.toml`, including `default.pb` & `others.pb`). |
+| `pixel-extractor extract-uecaps [-i <zip-or-url>] [-c gb]` | Extract Shannon UE capabilities or MediaTek `mdota_manifest.toml`. |
+| `pixel-extractor extract-cfg-db [-i <zip-or-url>]` | Extract Shannon `cfg.db` or MediaTek `mdota_manifest.toml`. |
+| `pixel-extractor diff [--device blazer] [--build-a ...] [--build-b ...] [--carrier ee_gb] [--format text\|markdown\|json]` | Compute semantic diffs across builds (config keys, APNs, 4G/5G bands, NR-CA/EN-DC combos, MCF hashes). |
+| `pixel-extractor diff-cfg <db1> <db2>` | Compare two Shannon SQLite `cfg.db` databases. |
+| `pixel-extractor compile` | Build deterministic `docs/carrier_data.pb` (`DashboardArtifact` v1 gzip-JSON envelope). |
+| `pixel-extractor serve` | Serve `docs/` locally at `http://localhost:8000/`. |
 
-> **⚡ Optimization:** All devices sharing the same modem generation ship identical uecap files. You only need **one factory image per modem generation per build** to extract all capability profiles:
-> - **One Exynos 5400 device** (any Pixel 9 or 10) → all 16 hashed profiles for that carrier
-> - **One Exynos 5300 device** (any Pixel 7 or 8) → the single legacy profile
-> - Pixel 6 series (Exynos 5123) → no extractable uecap data
+---
 
-```bash
-# Quick: extract uecaps from just one representative device per modem generation
-uv run pixel-extractor extract-uecaps -i blazer-cp2a.260705.006-factory-*.zip
-uv run pixel-extractor extract-uecaps -i shiba-cp2a.260705.006-factory-*.zip
+## Web Dashboard (`docs/`)
 
-# Full: extract from all devices (slower, but auto-builds complete device lists)
-uv run pixel-extractor extract-uecaps
-```
+The static site under `docs/` loads the deterministic `DashboardArtifact` bundle (`docs/carrier_data.pb`, schema documented in [`docs/dashboard.proto`](docs/dashboard.proto)) and offers four focused views:
 
-#### Carrier Settings Features
-*   **Native TOML Decoder**: Parses binary `.pb` files natively in Python (no external Rust compiler or `protoc` required) and outputs them as fully valid `.toml` configurations compatible with the Rust `pixel-carriersettings-toolbox` schema.
-*   **Carrier List Joining**: Parses `carrier_list.pb` and joins the specific carrier's SIM match rules (MCC/MNC, GID1, GID2, SPN, etc.) directly into its TOML document under `[[carrier_id]]` headers, creating self-describing configuration sheets.
-*   **Model Isolation**: Places output configurations under device-specific subdirectories (e.g. `pixel_10_pro_blazer`) to preserve hardware-specific flags (e.g. satellite configurations).
+1. **Policy Matrix**: Device-first selectors with highlight cards and plain-English policy pills for VoLTE (`Forced On · Hidden`), VoWiFi (`Default On · Mode Locked`), 5G SA / `5G+`, VoNR, UI/2G safety locks, radio summary, and `Δ N` OTA change buttons.
+2. **UK Spectrum & Combos**: Side-by-side MNO band table (`EE`, `O2`, `Vodafone`, `Three`) plus a cross-carrier combo query bar (presets for `n75`, `B20 + B28`, `n28 + n78`, `n40`, `B32`). MediaTek Pixel 11+ displays verified MCF SBPID cards and a one-click jump to Exynos 5400 combos.
+3. **What Changed**: Build-vs-Build and Device-vs-Device semantic diff explorer covering `CarrierSettings` keys, APNs, 4G/5G bands (highlighting `+n75`), NR-CA/EN-DC combos, and MediaTek MCF hashes.
+4. **Carrier Inspector Drawer**: Accessible tabbed detail pane (`Policy Breakdown`, `Radio & Combos`, `APNs`, `Raw Config & Diff`) with keyboard navigation and browser Find-in-Page (`Cmd+F`) support across collapsed panels.
 
-#### UE Capability Features
-*   **Multi-format Outputs**: Writes raw `.bin` files (for diag-site uploads), `.binarypb` descriptors, and human-readable summaries.
-*   **Bandwidth & Layer Fallback**: Correctly interprets modem configuration index values. When a band profile falls back to default (`dl_fs_idx = 0`), the script automatically assigns 3GPP-standard bandwidths (e.g. 20 MHz LTE, 100 MHz NR C-Band) and MIMO layer mappings instead of showing empty `0 MHz` listings.
-*   **Model Variant Classifier**: Dynamically parses the combinations, MIMO capabilities, and Subcarrier Spacings (SCS) inside the binary profile to classify the target hardware variant (e.g. Flagship Pro, Standard, A-Series regional variants) and embeds this in the report.
+State is persisted in URL query parameters for shareable links:
+`?device=<device_dir>&build=<build_id>&compare=<baseline_build_id>&view=<matrix|spectrum|diff>&carrier=<file.toml>`
 
-### 4. Low-level Modem NV Config (`extract-cfg-db`)
-Mounts the `vendor.img` partition and extracts the baseband regional SQLite configuration database `/firmware/carrierconfig/cfg.db`. 
-*   **DB Analyzer**: Connects to the SQLite database post-extraction, runs query diagnostics, lists regional fallback rules, and dumps table configuration schemas (e.g., policy constraints, IIN rules).
-*   **Model Isolation**: Places the output SQLite database under device-specific subdirectories (e.g. `pixel_10_pro_blazer`) to prevent model-specific baseband policy changes from overwriting each other.
+---
 
-### 5. Semantic Config Differ (`diff`)
-A custom comparison tool that parses carrier settings across multiple extracted devices, strips version numbers (which change dynamically on Google's build pipelines), and highlights **only semantic configuration differences** (APN configurations, IMS flags, and carrier features).
+## Repository Layout
 
-```bash
-uv run pixel-extractor diff
-```
-
-### 6. Modem NV Config Differ (`diff-cfg`)
-Compares low-level Shannon modem regional policy databases (`cfg.db`) across generations, device variants, or firmware builds. It runs SQL query comparisons on MCC/MNC carrier assignments, ICCID matching prefixes (IIN rules), and configuration table checksum sequences, outputting a clear, colored terminal diagnostic diff.
-
-```bash
-uv run pixel-extractor diff-cfg <path_to_db1> <path_to_db2>
-```
-
-### 7. Website Database Compiler (`compile`)
-Compiles all extracted carrier parameters, SQLite policies, and UE capabilities from the nested workspace into a compact protobuf artifact (`docs/carrier_data.pb`) that the web showcase dashboard fetches and decodes in the browser.
-*   **Static Directory Explorer**: Generates a sleek, dark-themed `index.html` file browser index directly under each build subdirectory (e.g. `extracted/android_17_july_2026_cp2a.260705.006/index.html`) mapping out devices, TOMLs, and raw radio profiles.
-*   **Interactive Combination Explorer**: Extracts complex EN-DC and NR-CA carrier aggregation paths recursively from markdown sheets and formats them into an expandable, search-friendly inline chip dashboard under the "Radio Capabilities" tab.
-
-```bash
-uv run pixel-extractor compile
+```text
+pixel_extractor/
+├── __init__.py          # Package version (__version__ = "2.0.0")
+├── cli.py               # CLI entry point (sync-otas, extract-*, diff, compile, serve, -V)
+├── common.py            # Device codenames, modem families, build/image name parsers
+├── ota.py               # OTA catalog scraper + HTTP Range CrAU v2 / ext4 / EROFS reader
+├── mcf.py               # Verified MediaTek MCF header, SBPID, hash-count & SHA-256 parser
+├── extractor.py         # CarrierSettings protobuf/TOML + Shannon uecapconfig decoders
+├── compiler.py          # Policy derivation, PLMN radio mapping & deterministic PB writer
+└── differ.py            # Semantic build-vs-build & cfg.db diff engine
+docs/                    # Static GitHub Pages web showcase + dashboard.proto
+extracted/               # Versioned extracted TOMLs, decoded uecaps & mdota_manifest.toml
+tests/                   # Automated unit tests
+.github/workflows/       # ci.yml, sync-otas.yml, release.yml
 ```
 
 ---
 
-## ⚙️ Prerequisites & Installation
+## Automated CI/CD & Release Process
 
-The repository is structured as a standard Python package. It requires Python 3.13+.
+Three GitHub Actions workflows keep the repo healthy and up to date automatically:
 
-If you are using the **`uv`** package manager (recommended), no manual installation is required! `uv` will automatically inspect `pyproject.toml`, build a virtual environment, install dependencies (`ext4`), and execute the tool on-the-fly.
+1. **[`.github/workflows/ci.yml`](.github/workflows/ci.yml)** — Runs on every PR and push to `main`:
+   - `uv run ruff check .`
+   - `uv run python -m unittest discover -s tests -v`
+   - Determinism check verifying two consecutive `uv run pixel-extractor compile` runs produce identical SHA-256 digests for `docs/carrier_data.pb`.
+2. **[`.github/workflows/sync-otas.yml`](.github/workflows/sync-otas.yml)** — Runs daily (`09:17 UTC`) and on manual `workflow_dispatch`:
+   - Runs `uv run pixel-extractor sync-otas --compile`.
+   - When new OTAs exist, generates a Markdown diff report (`uv run pixel-extractor diff --format markdown`), runs tests, and opens/updates a PR (`bot/sync-pixel-otas`).
+3. **[`.github/workflows/release.yml`](.github/workflows/release.yml)** — Runs on push/merge to `main`:
+   - Verifies tests pass with `uv sync --frozen`.
+   - Compares `project.version` in `pyproject.toml` against the highest existing `vX.Y.Z` git tag and uses it as a version floor when explicitly bumped (e.g. forcing `v2.0.0`).
+   - Uses `mathieudutour/github-tag-action@v6.2` with the `conventionalcommits` preset and custom rules (`#major`, `#minor`, `#patch`) to tag and create a GitHub Release automatically.
+   - Recompiles and deploys `./docs` to GitHub Pages.
 
-If you don't use `uv`, you can install it using pip:
-```bash
-pip install -e .
-```
-
-Place your Pixel factory ZIP images (downloaded from the [Google Developers Portal](https://developers.google.com/android/images)) directly in the root of the project directory.
+### Versioning & Release Checklist
+- **Normal releases**: Merge conventional-commit PRs (`feat:` → minor, `fix:` → patch, `feat!:` / `BREAKING CHANGE:` / `#major` → major). `release.yml` tags and deploys automatically.
+- **Explicit version bump (e.g. major `v2.0.0`)**:
+  1. Update `version` in [`pyproject.toml`](pyproject.toml) and `__version__` in [`pixel_extractor/__init__.py`](pixel_extractor/__init__.py).
+  2. Run `uv lock` so `uv.lock` matches (`uv sync --frozen` enforces this in CI).
+  3. Update [`CHANGELOG.md`](CHANGELOG.md) and run `uv run ruff check . && uv run python -m unittest discover -s tests -v`.
+  4. Commit with `feat!: ...` / `BREAKING CHANGE:` (and `#major` if desired) and push/merge to `main`.
 
 ---
 
-## 📖 Command-Line Usage
+## Adding a Future Pixel Generation (e.g. Pixel 12)
 
-You can run the tool directly using `uv run`, or invoke `python3 main.py` locally. If installed via pip, the command `pixel-extractor` will be mapped to your shell.
+1. Open [`pixel_extractor/common.py`](pixel_extractor/common.py):
+   - Add codenames to `CODENAMES`.
+   - Map each codename to its modem family in `CODENAME_MODEM_FAMILY` (adding a new `MODEM_*` constant if it ships a new modem architecture).
+   - Add the new generation rank in `get_device_sort_rank()` and append codenames to `DEFAULT_SYNC_DEVICES`.
+2. Update `parse_android_version()` if a new Android major branch letter is introduced.
+3. Run `uv run pixel-extractor sync-otas --devices <new_codename> --dry-run` to confirm catalog parsing.
+4. Run `uv run ruff check . && uv run python -m unittest discover -s tests -v`.
 
-### Subcommands Map
-| Subcommand | Purpose |
-|------------|---------|
-| `extract-all` | Runs all extractors sequentially for the target country (default: `gb`). |
-| `extract-carrier-settings` | Extracts framework carrier settings and compiles them to TOML. |
-| `extract-cfg-db` | Extracts Shannon modem database `cfg.db` configurations. |
-| `extract-uecaps` | Extracts UE capability configs and decodes them into summaries. |
-| `compile` | Compiles the client-side static web showcase under the `docs/` folder. |
-| `diff` | Compares carrier configs across different devices in a build. |
-| `diff-cfg` | Compares Shannon policy databases (`cfg.db`) across device variants. |
+---
 
-### Usage Examples
+## Development & Testing
+
 ```bash
-# Extract all configurations for UK/Europe carriers (default)
-pixel-extractor extract-all
-
-# Local repository execution without installing:
-python3 main.py extract-all
-
-# Extract for US and German carriers only:
-pixel-extractor extract-all -c us,de
-
-# Extract all countries from a specific factory ZIP:
-pixel-extractor extract-all -i stallion-cp2a.260705.006-factory-e7631ea9.zip -c all
-
-# Extract only UE Capabilities in Markdown format:
-pixel-extractor extract-uecaps -o my_caps -f markdown
-
-# Compare low-level policy databases across Pixel generations:
-pixel-extractor diff-cfg path/to/pixel9/cfg.db path/to/pixel10/cfg.db
-
-# Rebuild the web site dashboard
-pixel-extractor compile
+uv sync --frozen
+uv run ruff check .
+uv run python -m unittest discover -s tests -v
 ```
 
 ---
 
-## 🌍 Multi-Region Customizations
+## Credits & Acknowledgements
 
-By default, the provided compilation configuration extracts settings for **UK** carriers (`-c gb`). If you want to host a carrier showcase website for your own region:
-1. Run the extraction pipeline with your target country codes, e.g. `-c us,de,jp` or `-c all`:
-   ```bash
-   uv run pixel-extractor extract-all -c us,de,jp
-   ```
-2. Re-compile the showcase database:
-   ```bash
-   uv run pixel-extractor compile
-   ```
-3. Commit and push the changes. The deployment workflow will automatically deploy your new regional showcase to your GitHub Pages repository! Other developers are welcome and encouraged to fork this codebase for their own regional showcases.
-
----
-
-## 🔍 Mapping Suffix Hashes to Pixel 9 & Pixel 10 Variants
-
-Google ships a unified `vendor.img` partition supporting the entire Exynos 5400 platform (both the Pixel 9 and Pixel 10 families). Capability files are stored with an 18-digit suffix hash (e.g. `O2_UK_261620682585876042.bin`), representing a 64-bit signature of the device's hardware RF configuration.
-
-The classifier in `pixel-extractor extract-uecaps` parses these profiles to identify the likely device variant and write it directly into the summaries:
-
-| Variant | Characteristics | O2 UK Combos | EE Combos | VF UK Combos | Three Combos |
-| :--- | :--- | :---: | :---: | :---: | :---: |
-| **Pixel 9 Pro / Pro XL / Pro Fold & Pixel 10 Pro / Pro XL / Pro Fold**<br>(e.g., Global **GEHN3** / **G45RY** / **GGH2X** / **GEC77** / **GGX8B**) | **Flagship Pro**: Supports dual-low-band carrier aggregation (B20 + B28), 4x4 MIMO, and 30kHz Subcarrier Spacing (SCS) for fast 5G. mmWave is US-exclusive. | **462** | **484** / **483** | **763** / **761** | **181** / **174** |
-| **Pixel 9 / Pixel 10 (Standard)**<br>(e.g., Global **GK2MP** / **GUR0J**) | **Standard Flagship**: Supports 4x4 MIMO and 30kHz SCS, but blocks dual-low-band carrier aggregation (B20 + B28 is disabled). | **437** | **479** / **478** | **534** / **531** | **157** |
-| **Pixel 10a (UK/EU SKU)** | **Mid-Range/A-Series**: Restricted to 2x2 MIMO and 15kHz SCS, but supports all major UK carrier bands (including O2's LTE Band 40). | **230** | **257** | **333** | **121** |
-| **Pixel 10a (Basic / NA SKU)** | **Fallback / Basic**: Restricted to 2x2 MIMO, 15kHz SCS, and **completely removes Band 40** (which is not used by North American carriers). | **121** | **109** | **170** | **111** / **66** |
-
----
-
-## 💡 Key Architectural Discoveries
-
-When extracting and comparing stallion (Pixel 10a) and blazer (Pixel 10 Pro) configurations on the CP2A.260705.006 build, the following observations were made:
-- **Unified Modem Layer**: The UE capability profiles (`uecaps/`) and modem settings (`cfg.db`) are **100% byte-for-byte identical** on the partition layer. Google builds a single unified baseband image for all Exynos 5400 devices.
-- **Variant Carrier Settings**: Framework settings (`carrier_settings/`) contain subtle model-specific feature flags:
-  - **Satellite Connectivity**: `blazer` profiles (Pixel 10 Pro) contain extra keys enabling satellite networks (`satellite_ignore_data_roaming_setting` on NTT Docomo, `carrier_supported_satellite_services_per_provider_bundle` on KDDI, and T-Mobile satellite support flags) that are absent on the standard A-Series.
-  - **WiFi Calling**: Differences in WFC availability configurations (`carrier_wfc_ims_available` on AIS Thailand) and UI formatting tags.
-
----
-
-## 🔄 How to Add & Process New Device Factory Images
-
-When a new Android security release is published, or when you want to add other Pixel devices (e.g. Pixel 9, Pixel 9 Pro Fold, etc.) to the showcase, follow these steps to update the database and static site:
-
-### Step 1: Place the Factory ZIP
-Download the factory image `.zip` for the target device variant from the official [Google Developers Portal](https://developers.google.com/android/images) and place it directly in the root directory of this project.
-> [!NOTE]
-> Do not unzip the factory image. The pipeline handles mounting and extracting directly from the compressed factory ZIP.
-
-### Step 2: Run the Extraction Pipeline
-Run the unified extractor to parse the partition tables, SQLite databases, and capability binaries:
-```bash
-pixel-extractor extract-all
-```
-This automatically processes all factory ZIPs in the root folder, isolates them under their respective Build IDs and device codenames in the `extracted/` directory, and translates them.
-
-### Step 3: Rebuild the Web Dashboard Database
-Run the compiler script to regenerate `docs/carrier_data.pb` and rebuild the client-side static bundle with the new devices and capabilities:
-```bash
-pixel-extractor compile
-```
-
-### Step 4: Publish to GitHub Pages
-Commit and push the new changes. The repository's automated CI/CD pipeline ([release.yml](file:///.github/workflows/release.yml)) will deploy the updated dashboard to your GitHub Pages URL automatically:
-```bash
-git add extracted/ docs/
-git commit -m "feat: add and compile new factory image configs"
-git push
-```
-
----
-
-## 📦 Automated Versioning & Releases
-
-This repository uses the official **[`commitizen-action`](https://github.com/commitizen-tools/commitizen-action)** inside the automated release workflow ([release.yml](file:///.github/workflows/release.yml)).
-
-Whenever commits are pushed directly to `main`:
-1. The workflow scans your conventional commits (`feat:`, `fix:`, etc.) since the last tag.
-2. If changes are detected, it automatically bumps the version inside `pyproject.toml` and `pixel_extractor/__init__.py`.
-3. It updates `CHANGELOG.md` with the new changes.
-4. It creates a commit and pushes the corresponding git tag (e.g. `v1.1.0`) directly back to the `main` branch.
-
----
-
-## 🤝 Credits & Acknowledgements
-
-This project's native TOML generator is designed to be fully compatible with the schemas defined by the excellent **[pixel-carriersettings-toolbox](https://github.com/h4wkd3v/pixel-carriersettings-toolbox)** project. 
-
-The decoded `.toml` files produced here can be compiled directly back into Magisk-flashable CarrierSettings overlays using their Rust build toolchain. Many thanks to its developers for their foundational research on Pixel carrier configuration schemas!
+The native TOML carrier-settings schema is designed for compatibility with **[pixel-carriersettings-toolbox](https://github.com/h4wkd3v/pixel-carriersettings-toolbox)**.

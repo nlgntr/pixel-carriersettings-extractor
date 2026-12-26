@@ -1,0 +1,37 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches:
+      - main
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup uv
+        uses: astral-sh/setup-uv@v5
+        with:
+          enable-cache: true
+
+      - name: Sync dependencies
+        run: uv sync --frozen
+
+      - name: Lint with ruff
+        run: uv run ruff check .
+
+      - name: Run unit tests
+        run: uv run python -m unittest discover -s tests -v
+
+      - name: Compile dashboard deterministically
+        run: |
+          uv run pixel-extractor compile
+          SHA1=$(sha256sum docs/carrier_data.pb | awk '{print $1}')
+          uv run pixel-extractor compile
+          SHA2=$(sha256sum docs/carrier_data.pb | awk '{print $1}')
+          echo "SHA1=$SHA1 SHA2=$SHA2"
+          test "$SHA1" = "$SHA2"

@@ -1,5 +1,29 @@
+import glob
+import os
+import shutil
+import sqlite3
+import struct
+import subprocess
 
-def extract_partition_to_directory(fz: str, codename: str, partition_name: str, temp_img_path: str, extract_dir: str) -> bool:
+from .common import (
+    MODEM_EXYNOS_5300,
+    MODEM_EXYNOS_5400,
+    MODEM_MEDIATEK_M90,
+    extract_partition_img,
+    get_modem_family,
+    parse_image_name,
+)
+from .mcf import build_mdota_manifest, serialize_mdota_manifest_toml
+from .ota import PartitionFS, is_ota_source, open_partition_fs, open_source_archive
+
+
+def extract_partition_to_directory(
+    fz: str,
+    codename: str,
+    partition_name: str,
+    temp_img_path: str,
+    extract_dir: str,
+) -> bool:
     """Extracts partition image (ext4 or EROFS) from factory ZIP into extract_dir."""
     if not extract_partition_img(fz, codename, partition_name, temp_img_path):
         return False
@@ -14,10 +38,15 @@ def extract_partition_to_directory(fz: str, codename: str, partition_name: str, 
         from ext4 import Volume
         with open(temp_img_path, 'rb') as f:
             vol = Volume(f)
+
             def _extract_inode(inode, out_path):
                 for entry, ftype in inode.opendir():
-                    name = getattr(entry, 'name_str', None) or getattr(entry, 'name', b'').decode('utf-8', errors='ignore')
-                    if name in ('.', '..'): continue
+                    name = (
+                        getattr(entry, 'name_str', None)
+                        or getattr(entry, 'name', b'').decode('utf-8', errors='ignore')
+                    )
+                    if name in ('.', '..'):
+                        continue
                     child_path = os.path.join(out_path, name)
                     if ftype == 2:
                         os.makedirs(child_path, exist_ok=True)
@@ -26,20 +55,12 @@ def extract_partition_to_directory(fz: str, codename: str, partition_name: str, 
                         data = vol.inodes[entry.inode].open().read()
                         with open(child_path, 'wb') as out_f:
                             out_f.write(data)
+
             _extract_inode(vol.inode_at('/'), extract_dir)
             return True
     except Exception as e:
         print(f'Error opening partition volume: {e}')
         return False
-
-import subprocess
-import shutil
-import glob
-import os
-import sqlite3
-import struct
-
-from .common import extract_partition_img, parse_factory_zip_name
 
 # ==============================================================================
 # SECTION 1: PROTOBUF PARSERS & HELPERS
@@ -271,13 +292,29 @@ def parse_text_array(data):
             arr.append(val.decode('utf-8', errors='ignore'))
     return arr
 
+def _signed_varint(val: int) -> int:
+    """Converts a 64-bit unsigned two's-complement protobuf varint to a signed int."""
+    if val >= (1 << 63):
+        return val - (1 << 64)
+    return val
+
+
 def parse_int_array(data):
-    """Parse a repeated integer field into a list."""
+    """Parse a repeated or packed signed integer field into a list."""
     fields = parse_protobuf_carrier(data)
     arr = []
     for fnum, ftype, val in fields:
         if fnum == 1 and ftype == 'varint':
-            arr.append(val)
+            arr.append(_signed_varint(val))
+        elif fnum == 1 and ftype == 'length_delimited':
+            # Packed repeated varints inside field 1.
+            pos = 0
+            while pos < len(val):
+                item, new_pos = parse_varint(val, pos)
+                if new_pos <= pos:
+                    break
+                arr.append(_signed_varint(item))
+                pos = new_pos
     return arr
 
 def clean_config_key(key):
@@ -436,7 +473,10 @@ def serialize_to_toml_string(carrier_id_rules, cs_dict):
                 elif isinstance(v, int):
                     out.append(f'{k} = {v}')
                 elif isinstance(v, list):
-                    elem_strs = [f'"{x.replace(chr(92), chr(92)+chr(92)).replace(chr(34), chr(92)+chr(34)).replace(chr(10), chr(92)+chr(110))}"' for x in v]
+                    def _esc_toml(item: str) -> str:
+                        return item.replace("\\", "\\\\").replace('"', '\\"').replace("\n", "\\n")
+
+                    elem_strs = [f'"{_esc_toml(x)}"' for x in v]
                     out.append(f'{k} = [ {", ".join(elem_strs)} ]')
             out.append("")
 
@@ -541,25 +581,132 @@ def decode_pb_to_toml_native(pb_data, carrier_list_rules=None):
 
     return name, serialize_to_toml_string(rules, cs_dict)
 
-def extract_carrier_settings(fz, countries, out_base_dir):
-    """Extract carrier settings files from a factory image."""
-    info = parse_factory_zip_name(fz)
+def _decode_carrier_settings_from_fs(
+    fs: PartitionFS,
+    info: dict,
+    countries: list[str],
+    out_base_dir: str,
+) -> int:
+    """Extracts and decodes CarrierSettings protobufs from any PartitionFS reader."""
+    target_dir = os.path.join(out_base_dir, info['dir_name'], 'carrier_settings', info['device_dir'])
+    cs_dir = None
+    for candidate in ('/etc/CarrierSettings', '/CarrierSettings'):
+        if fs.exists(candidate):
+            cs_dir = candidate
+            break
+
+    if not cs_dir:
+        print("CarrierSettings directory not found in product partition.")
+        return 0
+
+    os.makedirs(target_dir, exist_ok=True)
+    extracted_count = 0
+
+    for entry_name in fs.listdir(cs_dir):
+        is_target = False
+        if entry_name in ('carrier_list.pb', 'default.pb', 'others.pb'):
+            is_target = True
+        elif 'all' in countries:
+            is_target = entry_name.endswith('.pb')
+        else:
+            for country in countries:
+                if entry_name.endswith(f'_{country.lower()}.pb'):
+                    is_target = True
+                    break
+
+        if not is_target:
+            continue
+
+        try:
+            data = fs.read_file(f"{cs_dir}/{entry_name}")
+            out_filepath = os.path.join(target_dir, entry_name)
+            if os.path.exists(out_filepath):
+                try:
+                    with open(out_filepath, 'rb') as old_f:
+                        if old_f.read() == data:
+                            continue
+                except OSError:
+                    pass
+            with open(out_filepath, 'wb') as out_f:
+                out_f.write(data)
+            print(f"  Extracted: {entry_name} ({len(data)} bytes)")
+            extracted_count += 1
+        except Exception as file_err:
+            print(f"  Failed to extract {entry_name}: {file_err}")
+
+    print(
+        f"Successfully extracted {extracted_count} carrier setting file(s) to: {target_dir}"
+    )
+    redecode_carrier_settings_dir(target_dir)
+    return extracted_count
+
+
+def redecode_carrier_settings_dir(target_dir: str) -> int:
+    """Re-decodes all local ``.pb`` carrier setting files in ``target_dir`` into ``toml/``."""
+    carrier_list_pb = os.path.join(target_dir, "carrier_list.pb")
+    rules = {}
+    if os.path.exists(carrier_list_pb):
+        try:
+            rules = load_carrier_list(carrier_list_pb)
+            print("Loaded carrier match rules from carrier_list.pb")
+        except Exception as e:
+            print(f"Warning: Failed to parse carrier_list.pb for rules: {e}")
+
+    toml_dir = os.path.join(target_dir, "toml")
+    os.makedirs(toml_dir, exist_ok=True)
+
+    pb_files = sorted(glob.glob(os.path.join(target_dir, "*.pb")))
+    decoded_count = 0
+    for pb_file in pb_files:
+        basename = os.path.basename(pb_file)
+        if basename == "carrier_list.pb":
+            continue
+        try:
+            with open(pb_file, 'rb') as f:
+                pb_data = f.read()
+            name, toml_str = decode_pb_to_toml_native(pb_data, rules)
+            if not name:
+                name = basename.replace('.pb', '')
+            toml_path = os.path.join(toml_dir, f"{name}.toml")
+            with open(toml_path, 'w', encoding='utf-8') as out_toml:
+                out_toml.write(toml_str)
+            decoded_count += 1
+        except Exception as dec_err:
+            print(f"  Failed to decode {basename} natively: {dec_err}")
+    print(f"Natively decoded {decoded_count} carrier configuration(s) to TOML in: {toml_dir}")
+    return decoded_count
+
+
+def extract_carrier_settings(
+    fz,
+    countries,
+    out_base_dir,
+    *,
+    image_info=None,
+    archive=None,
+):
+    """Extract carrier settings files from a factory ZIP, OTA ZIP, or HTTPS OTA URL."""
+    info = image_info or parse_image_name(fz)
     if not info:
         print(f"\nSkipping {fz}: Could not parse info from filename.")
         return
 
-    target_dir = os.path.join(
-        out_base_dir, info['dir_name'], 'carrier_settings', info['device_dir']
-    )
-    print(f"\n================ Processing {info['device']} "
-        f"(Codename: {info['codename']}) ================"
-    )
+    print(f"\n================ Processing {info['device']} (Codename: {info['codename']}) ================")
     if info['build_id']:
         print(f"Build ID: {info['build_id']}")
-    print(
-        "Target Directory: "
-        f"{os.path.join(info['dir_name'], 'carrier_settings', info['device_dir'])}"
-    )
+    print(f"Target Directory: {os.path.join(info['dir_name'], 'carrier_settings', info['device_dir'])}")
+
+    if archive is not None or is_ota_source(fz):
+        ota = archive or open_source_archive(fz)
+        stream = ota.open_partition_stream('product')
+        fs = open_partition_fs(stream)
+        try:
+            _decode_carrier_settings_from_fs(fs, info, countries, out_base_dir)
+            bytes_mb = ota.source.bytes_downloaded / 1e6
+            print(f"  OTA stream type={fs.fs_type}, cumulative download={bytes_mb:.2f} MB")
+        finally:
+            fs.close()
+        return
 
     if not os.path.exists(fz):
         print(f"Error: Factory zip file '{fz}' does not exist.")
@@ -586,6 +733,7 @@ def extract_carrier_settings(fz, countries, out_base_dir):
             print("CarrierSettings directory not found in product.img.")
             return
 
+        target_dir = os.path.join(out_base_dir, info['dir_name'], 'carrier_settings', info['device_dir'])
         os.makedirs(target_dir, exist_ok=True)
         extracted_count = 0
 
@@ -594,7 +742,7 @@ def extract_carrier_settings(fz, countries, out_base_dir):
                 continue
 
             is_target = False
-            if entry_name == 'carrier_list.pb':
+            if entry_name in ('carrier_list.pb', 'default.pb', 'others.pb'):
                 is_target = True
             elif 'all' in countries:
                 is_target = entry_name.endswith('.pb')
@@ -614,10 +762,9 @@ def extract_carrier_settings(fz, countries, out_base_dir):
                     if os.path.exists(out_filepath):
                         try:
                             with open(out_filepath, 'rb') as old_f:
-                                old_data = old_f.read()
-                            if old_data == data:
-                                continue
-                        except Exception:
+                                if old_f.read() == data:
+                                    continue
+                        except OSError:
                             pass
                     with open(out_filepath, 'wb') as out_f:
                         out_f.write(data)
@@ -627,9 +774,8 @@ def extract_carrier_settings(fz, countries, out_base_dir):
                     print(f"  Failed to extract {entry_name}: {file_err}")
 
         print(
-            f"Successfully extracted {extracted_count} carrier setting "
-            f"file(s) to: {target_dir}"
-        )
+        f"Successfully extracted {extracted_count} carrier setting file(s) to: {target_dir}"
+    )
 
     finally:
         if os.path.exists(temp_dir):
@@ -637,39 +783,8 @@ def extract_carrier_settings(fz, countries, out_base_dir):
         if os.path.exists(temp_img_path):
             os.remove(temp_img_path)
 
-    carrier_list_pb = os.path.join(target_dir, "carrier_list.pb")
-    rules = {}
-    if os.path.exists(carrier_list_pb):
-        try:
-            rules = load_carrier_list(carrier_list_pb)
-            print("Loaded carrier match rules from carrier_list.pb")
-        except Exception as e:
-            print(f"Warning: Failed to parse carrier_list.pb for rules: {e}")
-
-    toml_dir = os.path.join(target_dir, "toml")
-    os.makedirs(toml_dir, exist_ok=True)
-
-    pb_files = glob.glob(os.path.join(target_dir, "*.pb"))
-    decoded_count = 0
-    for pb_file in pb_files:
-        basename = os.path.basename(pb_file)
-        if basename == "carrier_list.pb":
-            continue
-        try:
-            with open(pb_file, 'rb') as f:
-                pb_data = f.read()
-            name, toml_str = decode_pb_to_toml_native(pb_data, rules)
-            if not name:
-                name = basename.replace('.pb', '')
-            toml_path = os.path.join(toml_dir, f"{name}.toml")
-            with open(toml_path, 'w') as out_toml:
-                out_toml.write(toml_str)
-            decoded_count += 1
-        except Exception as dec_err:
-            print(f"  Failed to decode {basename} natively: {dec_err}")
-    print(
-        f"🎉 Natively decoded {decoded_count} carrier configuration(s) "
-        f"to TOML in: {toml_dir}"
+    redecode_carrier_settings_dir(
+        os.path.join(out_base_dir, info['dir_name'], 'carrier_settings', info['device_dir'])
     )
 
 
@@ -708,18 +823,64 @@ def dump_db_info(db_path):
     except Exception as e:
         print(f"Error reading SQLite database: {e}")
 
-def extract_cfg_db(fz, out_base_dir):
-    """Extract the modem configuration database (Shannon cfg.db or MediaTek mdota)."""
-    info = parse_factory_zip_name(fz)
+def _extract_modem_config_from_fs(fs: PartitionFS, info: dict, out_base_dir: str) -> None:
+    """Extracts Shannon cfg.db or MediaTek mdota manifest from an open vendor PartitionFS."""
+    for candidate in ('/firmware/carrierconfig/cfg.db', '/etc/carrierconfig/cfg.db', '/carrierconfig/cfg.db'):
+        if fs.exists(candidate):
+            data = fs.read_file(candidate)
+            target_dir = os.path.join(out_base_dir, info['dir_name'], 'cfg_db', info['device_dir'])
+            os.makedirs(target_dir, exist_ok=True)
+            out_filepath = os.path.join(target_dir, 'cfg.db')
+            with open(out_filepath, 'wb') as out_f:
+                out_f.write(data)
+            print(f"Successfully extracted Shannon modem DB: {candidate} ({len(data)} bytes) to {out_filepath}")
+            dump_db_info(out_filepath)
+            return
+
+    for candidate in ('/etc/mdota/custom', '/mdota/custom'):
+        if fs.exists(candidate):
+            files_map: dict[str, bytes] = {}
+            for fname in fs.listdir(candidate):
+                if fname.startswith('carrier_config_') or fname.lower().endswith(
+                    ('.mcfnwota', '.mcfopota', '.mcfota')
+                ):
+                    files_map[fname] = fs.read_file(f"{candidate}/{fname}")
+
+            mdota_root = os.path.join(out_base_dir, info['dir_name'], 'mdota')
+            os.makedirs(mdota_root, exist_ok=True)
+            manifest = build_mdota_manifest(files_map, device_name=info['device'], codename=info['codename'])
+            manifest_path = os.path.join(mdota_root, 'mdota_manifest.toml')
+            with open(manifest_path, 'w', encoding='utf-8') as mf:
+                mf.write(serialize_mdota_manifest_toml(manifest))
+            print(
+                f"Wrote verified MediaTek mdota manifest ({manifest['total_mcf_files']} MCF files, "
+                f"build={manifest['modem_build']}) to {manifest_path}"
+            )
+            return
+
+    print(f"Warning: No modem config (cfg.db or mdota) found in vendor partition for {info['device']}.")
+
+
+def extract_cfg_db(fz, out_base_dir, *, image_info=None, archive=None):
+    """Extract the modem configuration database (Shannon cfg.db or MediaTek mdota manifest)."""
+    info = image_info or parse_image_name(fz)
     if not info:
         print(f"\nSkipping {fz}: Could not parse info from filename.")
         return
 
-    print(f"\n================ Processing {info['device']} "
-        f"(Codename: {info['codename']}) ================"
-    )
+    print(f"\n================ Processing {info['device']} (Codename: {info['codename']}) ================")
     if info['build_id']:
         print(f"Build ID: {info['build_id']}")
+
+    if archive is not None or is_ota_source(fz):
+        ota = archive or open_source_archive(fz)
+        stream = ota.open_partition_stream('vendor')
+        fs = open_partition_fs(stream)
+        try:
+            _extract_modem_config_from_fs(fs, info, out_base_dir)
+        finally:
+            fs.close()
+        return
 
     if not os.path.exists(fz):
         print(f"Error: Factory zip file '{fz}' does not exist.")
@@ -747,17 +908,12 @@ def extract_cfg_db(fz, out_base_dir):
             with open(cfg_db_path, 'rb') as f:
                 data = f.read()
 
-            target_dir = os.path.join(
-                out_base_dir, info['dir_name'], 'cfg_db', info['device_dir']
-            )
+            target_dir = os.path.join(out_base_dir, info['dir_name'], 'cfg_db', info['device_dir'])
             os.makedirs(target_dir, exist_ok=True)
             out_filepath = os.path.join(target_dir, 'cfg.db')
             with open(out_filepath, 'wb') as out_f:
                 out_f.write(data)
-            print(
-                f"🎉 Successfully extracted Shannon modem DB: {cfg_db_path} "
-                f"({len(data)} bytes) to {out_filepath}"
-            )
+            print(f"Successfully extracted Shannon modem DB: {cfg_db_path} ({len(data)} bytes) to {out_filepath}")
             dump_db_info(out_filepath)
             return
 
@@ -771,24 +927,27 @@ def extract_cfg_db(fz, out_base_dir):
                 break
 
         if mdota_path:
-            target_dir = os.path.join(
-                out_base_dir, info['dir_name'], 'mdota', info['device_dir']
-            )
-            os.makedirs(target_dir, exist_ok=True)
-            copied_count = 0
-            for file in os.listdir(mdota_path):
+            files_map: dict[str, bytes] = {}
+            for file in sorted(os.listdir(mdota_path)):
                 src_p = os.path.join(mdota_path, file)
-                if os.path.isfile(src_p):
-                    dst_p = os.path.join(target_dir, file)
-                    shutil.copy2(src_p, dst_p)
-                    copied_count += 1
+                if os.path.isfile(src_p) and (
+                    file.startswith('carrier_config_') or file.lower().endswith(('.mcfnwota', '.mcfopota', '.mcfota'))
+                ):
+                    with open(src_p, 'rb') as rf:
+                        files_map[file] = rf.read()
+            mdota_root = os.path.join(out_base_dir, info['dir_name'], 'mdota')
+            os.makedirs(mdota_root, exist_ok=True)
+            manifest = build_mdota_manifest(files_map, device_name=info['device'], codename=info['codename'])
+            manifest_path = os.path.join(mdota_root, 'mdota_manifest.toml')
+            with open(manifest_path, 'w', encoding='utf-8') as mf:
+                mf.write(serialize_mdota_manifest_toml(manifest))
             print(
-                f"🎉 Successfully extracted MediaTek modem configs ({copied_count} files) "
-                f"to {target_dir}"
+                f"Wrote verified MediaTek mdota manifest "
+                f"({manifest['total_mcf_files']} MCF files) to {manifest_path}"
             )
             return
 
-        print(f"⚠️  No modem config (cfg.db or mdota) found in vendor.img for {info['device']}.")
+        print(f"Warning: No modem config (cfg.db or mdota) found in vendor.img for {info['device']}.")
 
     finally:
         if os.path.exists(temp_dir):
@@ -873,22 +1032,45 @@ def format_fs_ul_txt(fs):
     m90 = "90MHz: Y" if fs['90mhz'] == 1 else "90MHz: N"
     return f"{scs}, ULMIMO: {ul_mimo_str}, {fs['bw']} MHz, {qam}, {m90}"
 
+def _decode_packed_varints(buf: bytes) -> list[int]:
+    """Decodes all unsigned base-128 varints packed inside ``buf``."""
+    out: list[int] = []
+    pos = 0
+    while pos < len(buf):
+        val, next_pos = parse_varint(buf, pos)
+        if next_pos <= pos:
+            break
+        out.append(val)
+        pos = next_pos
+    return out
+
+
 def parse_band_config(fields):
-    """Parse a decoded UE capability band configuration."""
+    """Parse a decoded UE capability band configuration including packed feature-set indices."""
     band_cfg = {
         'band': 0,
+        'dl_bw_class': 0,
+        'ul_bw_class': 0,
         'dl_fs_idx': 0,
-        'ul_fs_idx': 0
+        'ul_fs_idx': 0,
+        'dl_fs_indices': [],
+        'ul_fs_indices': [],
     }
     for fnum, ftype, val in fields:
         if fnum == 1:
             band_cfg['band'] = val
-        elif fnum == 6:
-            if len(val) > 0:
-                band_cfg['dl_fs_idx'] = val[0]
-        elif fnum == 7:
-            if len(val) > 0:
-                band_cfg['ul_fs_idx'] = val[0]
+        elif fnum == 2 and ftype == 'varint':
+            band_cfg['dl_bw_class'] = val
+        elif fnum == 3 and ftype == 'varint':
+            band_cfg['ul_bw_class'] = val
+        elif fnum == 6 and ftype == 'length_delimited' and len(val) > 0:
+            indices = _decode_packed_varints(val)
+            band_cfg['dl_fs_indices'] = indices
+            band_cfg['dl_fs_idx'] = indices[0] if indices else 0
+        elif fnum == 7 and ftype == 'length_delimited' and len(val) > 0:
+            indices = _decode_packed_varints(val)
+            band_cfg['ul_fs_indices'] = indices
+            band_cfg['ul_fs_idx'] = indices[0] if indices else 0
     return band_cfg
 
 def decode_uecap_to_toml(pb_data, out_path):
@@ -1141,73 +1323,132 @@ def device_matches_tier(device_model: str, tier: str) -> bool:
     return False
 
 
-def guess_pixel_model(carrier, combos, device_model=None, is_legacy_format=False):
-    """Guess the Pixel device model(s) and hardware tier for a UE capability profile.
+# Low-frequency (<1 GHz) bands used to detect dual low-band carrier aggregation structurally.
+_LOW_BANDS = frozenset(
+    {
+        "B5", "B8", "B12", "B13", "B14", "B17", "B18", "B19", "B20", "B26", "B28", "B29", "B71",
+        "n5", "n8", "n12", "n14", "n20", "n26", "n28", "n71",
+    }
+)
 
-    Uses modem generation detection (legacy vs hashed filename format) and combo-count
-    heuristics to determine which devices use a given capability profile.
+
+def classify_uecap_profile(
+    *,
+    is_legacy_format: bool,
+    max_dl_mimo: int,
+    has_dual_low_band_ca: bool,
+    has_band_40: bool,
+    has_mmwave: bool,
+    carrier: str = "",
+) -> tuple[str, str]:
+    """Classifies a Shannon UE capability profile using structural radio traits.
+
+    Scoping rules strictly prevent Exynos Shannon profiles from ever being assigned
+    to MediaTek Pixel 11 devices.
 
     Args:
-        carrier: The carrier identifier string (e.g. 'EE', 'O2_UK').
-        combos: The total number of band combinations in the profile.
-        device_model: Optional explicit device model name from factory image.
-        is_legacy_format: True if the uecap file uses the legacy format (no hash suffix),
-            indicating an Exynos 5300 modem (Pixel 7/8 generation).
+        is_legacy_format: True for unhashed filenames (Exynos 5300 modem family).
+        max_dl_mimo: Highest downlink MIMO layer count observed in NR feature sets.
+        has_dual_low_band_ca: True if any combo aggregates two distinct sub-1GHz bands.
+        has_band_40: True if LTE B40 or NR n40 is present in the profile.
+        has_mmwave: True if any FR2 mmWave band (n257/n258/n260/n261) is present.
+        carrier: Optional carrier prefix (e.g. ``'3_UK'``).
 
     Returns:
-        A tuple of (model_string, tier_string) describing the likely devices and hardware tier.
+        Tuple ``(likely_device_models, hardware_tier_description)``.
     """
-    # Exynos 5300 (Tensor G2/G3) legacy format: single file shared by ALL Pixel 7/8/9a/Fold
-    exynos_5300_devices = "Pixel 7, Pixel 7 Pro, Pixel 7a, Pixel 8, Pixel 8 Pro, Pixel 8a, Pixel 9a, Pixel Fold"
-    exynos_5300_tier = "Shared profile (Exynos 5300 modem — all Pixel 7/8 series, Pixel 9a, Pixel Fold)"
-
-    # Flagship devices (Pixel 9 / 10 / 11 series):
-    pro_devices = "Pixel 9 Pro, Pixel 9 Pro XL, Pixel 9 Pro Fold, Pixel 10 Pro, Pixel 10 Pro XL, Pixel 10 Pro Fold, Pixel 11 Pro, Pixel 11 Pro Fold, Pixel 11 Pro XL"
-    standard_devices = "Pixel 9, Pixel 10, Pixel 11"
-    a_series_devices = "Pixel 10a"
-
     if is_legacy_format:
-        return exynos_5300_devices, exynos_5300_tier
+        return (
+            "Pixel 7, Pixel 7 Pro, Pixel 7a, Pixel 8, Pixel 8 Pro, Pixel 8a, Pixel 9a, Pixel Fold",
+            "Shared profile (Exynos 5300 modem — Pixel 7/8 series, Pixel 9a, Pixel Fold)",
+        )
 
+    pro_devices = "Pixel 9 Pro, Pixel 9 Pro XL, Pixel 9 Pro Fold, Pixel 10 Pro, Pixel 10 Pro XL, Pixel 10 Pro Fold"
+    standard_devices = "Pixel 9, Pixel 10"
+    a_series_devices = "Pixel 10a"
     c_lower = carrier.lower()
-    model, tier = "Unknown", "Unknown tier"
 
-    if 'o2_uk' in c_lower:
-        if combos >= 460:
-            model, tier = pro_devices, "Flagship Pro (Supports dual low-band B20+B28 CA & 4x4 MIMO)"
-        elif combos >= 430:
-            model, tier = standard_devices, "Standard Flagship (Blocks dual low-band B20+B28 CA, keeps 4x4 MIMO)"
-        elif combos >= 200:
-            model, tier = a_series_devices, "Mid-range A-series (Restricted to 2x2 MIMO, supports Band 40)"
-        else:
-            model, tier = a_series_devices, "Basic A-series fallback (Restricted to 2x2 MIMO, lacks Band 40)"
-    elif 'ee' in c_lower:
-        if combos >= 480:
-            model, tier = pro_devices, "Flagship Pro (Supports dual low-band CA & 4x4 MIMO)"
-        elif combos >= 470:
-            model, tier = standard_devices, "Standard Flagship (Blocks dual low-band CA, keeps 4x4 MIMO)"
-        elif combos >= 250:
-            model, tier = a_series_devices, "Mid-range A-series (Restricted to 2x2 MIMO)"
-        else:
-            model, tier = a_series_devices, "Basic A-series fallback (Restricted to 2x2 MIMO)"
-    elif 'vf_uk' in c_lower:
-        if combos >= 760:
-            model, tier = pro_devices, "Flagship Pro (Supports dual low-band CA & 4x4 MIMO)"
-        elif combos >= 530:
-            model, tier = standard_devices, "Standard Flagship (Blocks dual low-band CA, keeps 4x4 MIMO)"
-        elif combos >= 330:
-            model, tier = a_series_devices, "Mid-range A-series (Restricted to 2x2 MIMO)"
-        else:
-            model, tier = a_series_devices, "Basic A-series fallback (Restricted to 2x2 MIMO)"
-    elif '3_uk' in c_lower:
-        if combos >= 150:
-            model, tier = f"{pro_devices}, {standard_devices}", "Flagship (Standard & Pro)"
-        elif combos >= 120:
-            model, tier = a_series_devices, "Mid-range A-series (Restricted to 2x2 MIMO)"
-        else:
-            model, tier = a_series_devices, "Basic A-series fallback (Restricted to 2x2 MIMO)"
+    if max_dl_mimo >= 4:
+        if has_mmwave:
+            return (
+                f"{pro_devices}, {standard_devices}",
+                "Flagship mmWave SKU (4x4 MIMO, FR2 mmWave)",
+            )
+        if has_dual_low_band_ca:
+            return (
+                pro_devices,
+                "Flagship Pro (Exynos 5400 — 4x4 MIMO & dual low-band CA)",
+            )
+        # Carriers like 3_UK ship a unified 4x4 flagship profile without a dual low-band split.
+        if "3_uk" in c_lower or c_lower in ("3", "three"):
+            return (
+                f"{pro_devices}, {standard_devices}",
+                "Flagship (Exynos 5400 — unified Standard & Pro 4x4 MIMO profile)",
+            )
+        return (
+            standard_devices,
+            "Standard Flagship (Exynos 5400 — 4x4 MIMO, no dual low-band CA)",
+        )
 
-    return model, tier
+    # 2x2 MIMO profiles (A-series / fallback SKUs)
+    if has_band_40 or has_dual_low_band_ca:
+        return (
+            a_series_devices,
+            "Mid-range A-series (Exynos 5400 — 2x2 MIMO, supports Band 40/regional bands)",
+        )
+    return (
+        a_series_devices,
+        "Basic A-series fallback (Exynos 5400 — 2x2 MIMO, lacks Band 40)",
+    )
+
+
+def guess_pixel_model(carrier, combos, device_model=None, is_legacy_format=False):
+    """Backwards-compatible wrapper for legacy callers relying on combo counts."""
+    if is_legacy_format:
+        return classify_uecap_profile(
+            is_legacy_format=True,
+            max_dl_mimo=4,
+            has_dual_low_band_ca=False,
+            has_band_40=True,
+            has_mmwave=False,
+            carrier=carrier,
+        )
+    c_lower = carrier.lower()
+    if c_lower == "3_uk":
+        return classify_uecap_profile(
+            is_legacy_format=False,
+            max_dl_mimo=4 if combos >= 150 else 2,
+            has_dual_low_band_ca=False,
+            has_band_40=combos >= 120,
+            has_mmwave=False,
+            carrier=carrier,
+        )
+    if combos >= 460 and c_lower != "ee":
+        return classify_uecap_profile(
+            is_legacy_format=False,
+            max_dl_mimo=4,
+            has_dual_low_band_ca=True,
+            has_band_40=True,
+            has_mmwave=False,
+            carrier=carrier,
+        )
+    if combos >= 400:
+        return classify_uecap_profile(
+            is_legacy_format=False,
+            max_dl_mimo=4,
+            has_dual_low_band_ca=False,
+            has_band_40=True,
+            has_mmwave=False,
+            carrier=carrier,
+        )
+    return classify_uecap_profile(
+        is_legacy_format=False,
+        max_dl_mimo=2,
+        has_dual_low_band_ca=False,
+        has_band_40=combos >= 200,
+        has_mmwave=False,
+        carrier=carrier,
+    )
 
 def decode_uecap_to_markdown(pb_data, out_path, device_model=None):
     """Decode UE capability protobuf data to a Markdown file."""
@@ -1278,63 +1519,45 @@ def decode_uecap_to_markdown(pb_data, out_path, device_model=None):
 
                 if label not in band_details:
                     band_details[label] = {
-                        'is_nr': is_nr, 'num': num,
-                        'dl_mimo': 1, 'dl_qam': 1, 'dl_bw': 0,
-                        'ul_mimo': 1, 'ul_qam': 1, 'ul_bw': 0
+                        'is_nr': is_nr,
+                        'num': num,
+                        'dl_mimo': 0,
+                        'dl_qam': 0,
+                        'dl_bw': 0,
+                        'ul_mimo': 0,
+                        'ul_qam': 0,
+                        'ul_bw': 0,
+                        'has_dl_fs': False,
+                        'has_ul_fs': False,
+                        'max_dl_bw_class': 0,
+                        'max_ul_bw_class': 0,
                     }
 
-                if dl_fs_idx > 0 and dl_fs_idx <= len(dl_feature_sets):
-                    fs = dl_feature_sets[dl_fs_idx-1]
-                    if fs['mimo'] > band_details[label]['dl_mimo']:
-                        band_details[label]['dl_mimo'] = fs['mimo']
-                    if fs['qam'] > band_details[label]['dl_qam']:
-                        band_details[label]['dl_qam'] = fs['qam']
-                    if fs['bw'] > band_details[label]['dl_bw']:
-                        band_details[label]['dl_bw'] = fs['bw']
+                if bc.get('dl_bw_class', 0) > band_details[label]['max_dl_bw_class']:
+                    band_details[label]['max_dl_bw_class'] = bc['dl_bw_class']
+                if bc.get('ul_bw_class', 0) > band_details[label]['max_ul_bw_class']:
+                    band_details[label]['max_ul_bw_class'] = bc['ul_bw_class']
 
-                if ul_fs_idx > 0 and ul_fs_idx <= len(ul_feature_sets):
-                    fs = ul_feature_sets[ul_fs_idx-1]
-                    if fs['mimo'] > band_details[label]['ul_mimo']:
-                        band_details[label]['ul_mimo'] = fs['mimo']
-                    if fs['qam'] > band_details[label]['ul_qam']:
-                        band_details[label]['ul_qam'] = fs['qam']
-                    if fs['bw'] > band_details[label]['ul_bw']:
-                        band_details[label]['ul_bw'] = fs['bw']
+                for idx_val in (bc.get('dl_fs_indices') or ([dl_fs_idx] if dl_fs_idx > 0 else [])):
+                    if 0 < idx_val <= len(dl_feature_sets):
+                        fs = dl_feature_sets[idx_val - 1]
+                        band_details[label]['has_dl_fs'] = True
+                        band_details[label]['dl_mimo'] = max(band_details[label]['dl_mimo'], fs['mimo'])
+                        band_details[label]['dl_qam'] = max(band_details[label]['dl_qam'], fs['qam'])
+                        band_details[label]['dl_bw'] = max(band_details[label]['dl_bw'], fs['bw'])
 
-    for label, d in band_details.items():
-        is_nr = d['is_nr']
-        num = d['num']
-
-        if d['dl_bw'] == 0:
-            if is_nr:
-                if num in (77, 78):
-                    d['dl_mimo'] = max(d['dl_mimo'], 4)
-                    d['dl_bw'] = 100
-                    d['dl_qam'] = max(d['dl_qam'], 2)
-                elif num == 75:
-                    d['dl_mimo'] = max(d['dl_mimo'], 2)
-                    d['dl_bw'] = 50
-                else:
-                    d['dl_mimo'] = max(d['dl_mimo'], 4 if num in (1, 3, 7, 38, 40) else 2)
-                    d['dl_bw'] = 20
-            else:
-                d['dl_mimo'] = max(d['dl_mimo'], 4 if num in (1, 3, 7, 38, 40) else 2)
-                d['dl_bw'] = 20
-                d['dl_qam'] = max(d['dl_qam'], 2)
-
-        if d['ul_bw'] == 0 and num not in (32, 75):
-            if is_nr:
-                if num in (77, 78):
-                    d['ul_bw'] = 100
-                    d['ul_qam'] = max(d['ul_qam'], 2)
-                else:
-                    d['ul_bw'] = 20
-            else:
-                d['ul_bw'] = 20
+                for idx_val in (bc.get('ul_fs_indices') or ([ul_fs_idx] if ul_fs_idx > 0 else [])):
+                    if 0 < idx_val <= len(ul_feature_sets):
+                        fs = ul_feature_sets[idx_val - 1]
+                        band_details[label]['has_ul_fs'] = True
+                        band_details[label]['ul_mimo'] = max(band_details[label]['ul_mimo'], fs['mimo'])
+                        band_details[label]['ul_qam'] = max(band_details[label]['ul_qam'], fs['qam'])
+                        band_details[label]['ul_bw'] = max(band_details[label]['ul_bw'], fs['bw'])
 
     lte_ca = []
     nr_ca = []
     en_dc = []
+    has_dual_low_band_ca = False
 
     for combo_info, band_params in combos:
         for bp_configs, bcs_mask in band_params:
@@ -1346,9 +1569,13 @@ def decode_uecap_to_markdown(pb_data, out_path, device_model=None):
             if not bands:
                 continue
 
+            band_labels = [x[0] for x in bands]
+            if sum(1 for lbl in band_labels if lbl in _LOW_BANDS) >= 2:
+                has_dual_low_band_ca = True
+
             has_nr = any(x[1] for x in bands)
             has_lte = any(not x[1] for x in bands)
-            combo_str = " + ".join(x[0] for x in bands)
+            combo_str = " + ".join(band_labels)
 
             if has_nr and has_lte:
                 en_dc.append(combo_str)
@@ -1361,18 +1588,7 @@ def decode_uecap_to_markdown(pb_data, out_path, device_model=None):
     nr_ca = sorted(list(set(nr_ca)))
     en_dc = sorted(list(set(en_dc)))
 
-    # Recalculate max DL/UL MIMO and QAM from the actual populated band_details to ensure consistency
-    for d in band_details.values():
-        if d['dl_mimo'] > max_dl_mimo:
-            max_dl_mimo = d['dl_mimo']
-        if d['dl_qam'] > max_dl_qam:
-            max_dl_qam = d['dl_qam']
-        if d['ul_mimo'] > max_ul_mimo:
-            max_ul_mimo = d['ul_mimo']
-        if d['ul_qam'] > max_ul_qam:
-            max_ul_qam = d['ul_qam']
-
-    mimo_dl_str = f"{max_dl_mimo}x{max_dl_mimo}" if max_dl_mimo in (1,2,4,8) else f"{max_dl_mimo} layers"
+    mimo_dl_str = f"{max_dl_mimo}x{max_dl_mimo}" if max_dl_mimo in (1, 2, 4, 8) else f"{max_dl_mimo} layers"
     mimo_ul_str = "Yes (2x2)" if max_ul_mimo > 1 else "No"
     qam_dl_str = "QAM256" if max_dl_qam == 2 else "QAM64"
     qam_ul_str = "QAM256" if max_ul_qam == 2 else "QAM64"
@@ -1382,33 +1598,38 @@ def decode_uecap_to_markdown(pb_data, out_path, device_model=None):
     filename = os.path.basename(out_path)
     filename_no_ext = filename.replace('.md', '').replace('.toml', '').replace('.txt', '')
 
-    # Detect legacy vs hashed format from the filename.
-    # Legacy format: "EE.md", "O2_UK.md", "3_UK.md" — no hash suffix
-    # Hashed format: "EE_122181298464.md", "O2_UK_29394423338450508.md" — has numeric hash
+    # Detect legacy (Exynos 5300) vs hashed (Exynos 5400) format from the filename.
     parts = filename_no_ext.rsplit('_', 1)
     if len(parts) == 2 and parts[1].isdigit():
-        # Hashed format (Exynos 5400 / Tensor G4+G5)
         carrier = parts[0]
         is_legacy_format = False
     else:
-        # Legacy format (Exynos 5300 / Tensor G2+G3)
         carrier = filename_no_ext
         is_legacy_format = True
 
-    model, tier = guess_pixel_model(carrier, len(combos), device_model, is_legacy_format)
-    final_models = model
-    final_tiers = tier
+    has_band_40 = ("B40" in unique_bands) or ("n40" in unique_bands)
+    has_mmwave = bool(unique_bands & {"n257", "n258", "n260", "n261"})
 
-    with open(out_path, 'w') as f:
+    model, tier = classify_uecap_profile(
+        is_legacy_format=is_legacy_format,
+        max_dl_mimo=max_dl_mimo,
+        has_dual_low_band_ca=has_dual_low_band_ca,
+        has_band_40=has_band_40,
+        has_mmwave=has_mmwave,
+        carrier=carrier,
+    )
+
+    with open(out_path, 'w', encoding='utf-8') as f:
         f.write(f"# UE Capability Summary: {filename.replace('.md', '')}\n\n")
         f.write(f"- **Carrier ID**: {carrier_id if carrier_id is not None else 0}\n")
         f.write(f"- **Modem Config Version**: {version if version is not None else 0}\n")
-        f.write(f"- **Likely Device Model**: {final_models}\n")
-        f.write(f"- **Hardware Tier**: {final_tiers}\n")
+        f.write(f"- **Likely Device Model**: {model}\n")
+        f.write(f"- **Hardware Tier**: {tier}\n")
         f.write(f"- **Supported Bands**: {', '.join(sorted_labels)}\n")
         f.write(f"- **Max DL MIMO**: {mimo_dl_str}\n")
         f.write(f"- **Max UL MIMO**: {mimo_ul_str}\n")
         f.write(f"- **Max Modulation**: {qam_dl_str} DL / {qam_ul_str} UL\n")
+        f.write(f"- **Dual Low-Band CA**: {'Yes' if has_dual_low_band_ca else 'No'}\n")
         f.write(
             f"- **Total Combinations**: {len(combos)} ({len(lte_ca)} LTE-CA, "
             f"{len(nr_ca)} NR-CA, {len(en_dc)} EN-DC)\n\n"
@@ -1419,13 +1640,29 @@ def decode_uecap_to_markdown(pb_data, out_path, device_model=None):
         f.write("|------|-------------|-----------|------------|-------------|-----------|------------|\n")
         for label in sorted_labels:
             d = band_details[label]
-            m_dl = f"{d['dl_mimo']}x{d['dl_mimo']}"
-            m_ul = "N/A" if d['ul_bw'] == 0 else ("2x2" if d['ul_mimo'] > 1 else "1x1")
-            q_dl = "QAM256" if d['dl_qam'] == 2 else "QAM64"
-            q_ul = "N/A" if d['ul_bw'] == 0 else ("QAM256" if d['ul_qam'] == 2 else "QAM64")
+            is_sdl = d['num'] in (32, 75) or (d['is_nr'] is False and d['max_ul_bw_class'] == 0 and not d['has_ul_fs'])
+            if d['has_dl_fs']:
+                m_dl = f"{d['dl_mimo']}x{d['dl_mimo']}" if d['dl_mimo'] in (1, 2, 4, 8) else f"{d['dl_mimo']} layers"
+                dl_bw_val = f"{d['dl_bw']} MHz" if d['dl_bw'] > 0 else "N/A"
+                q_dl = "QAM256" if d['dl_qam'] == 2 else "QAM64"
+            else:
+                m_dl = "E-UTRA" if not d['is_nr'] else "N/A"
+                dl_bw_val = f"Class {d['max_dl_bw_class']}" if d['max_dl_bw_class'] > 0 else "N/A"
+                q_dl = "E-UTRA" if not d['is_nr'] else "N/A"
 
-            dl_bw_val = f"{d['dl_bw']} MHz" if d['dl_bw'] > 0 else "N/A"
-            ul_bw_val = f"{d['ul_bw']} MHz" if d['ul_bw'] > 0 else "N/A"
+            if is_sdl:
+                m_ul = "N/A (SDL)"
+                ul_bw_val = "N/A"
+                q_ul = "N/A"
+            elif d['has_ul_fs']:
+                m_ul = "2x2" if d['ul_mimo'] > 1 else "1x1"
+                ul_bw_val = f"{d['ul_bw']} MHz" if d['ul_bw'] > 0 else "N/A"
+                q_ul = "QAM256" if d['ul_qam'] == 2 else "QAM64"
+            else:
+                m_ul = "E-UTRA" if not d['is_nr'] else "N/A"
+                ul_bw_val = f"Class {d['max_ul_bw_class']}" if d['max_ul_bw_class'] > 0 else "N/A"
+                q_ul = "E-UTRA" if not d['is_nr'] else "N/A"
+
             f.write(f"| {label} | {m_dl} | {dl_bw_val} | {q_dl} | {m_ul} | {ul_bw_val} | {q_ul} |\n")
         f.write("\n")
 
@@ -1447,17 +1684,26 @@ def decode_uecap_to_markdown(pb_data, out_path, device_model=None):
             f.write("\n")
 
 def bcd_to_plmn(val):
-    """Convert a BCD-encoded value to an MCC-MNC identifier."""
-    b1 = val & 0x0F
-    b2 = (val >> 4) & 0x0F
-    b3 = (val >> 8) & 0x0F
-    b4 = (val >> 12) & 0x0F
-    b5 = (val >> 16) & 0x0F
-    b6 = (val >> 20) & 0x0F
-    mcc = f"{b1}{b2}{b3}"
-    mnc = f"{b4}{b5}"
-    if b6 != 0x0F:
-        mnc += str(b6)
+    """Convert a 3GPP TS 24.008 3-byte BCD-encoded PLMN integer to ``MCC-MNC``.
+
+    In ``ap_plmn_mapping.binarypb``, the three TBCD octets are packed big-endian:
+      - byte 2 (bits 16..23): MCC digit 2 (high nibble), MCC digit 1 (low nibble)
+      - byte 1 (bits 8..15):  MNC digit 3 (high nibble, 0xF if 2-digit), MCC digit 3 (low nibble)
+      - byte 0 (bits 0..7):   MNC digit 2 (high nibble), MNC digit 1 (low nibble)
+    """
+    byte0 = val & 0xFF
+    byte1 = (val >> 8) & 0xFF
+    byte2 = (val >> 16) & 0xFF
+
+    mcc1 = byte2 & 0x0F
+    mcc2 = (byte2 >> 4) & 0x0F
+    mcc3 = byte1 & 0x0F
+    mnc3 = (byte1 >> 4) & 0x0F
+    mnc1 = byte0 & 0x0F
+    mnc2 = (byte0 >> 4) & 0x0F
+
+    mcc = f"{mcc1}{mcc2}{mcc3}"
+    mnc = f"{mnc1}{mnc2}" + (str(mnc3) if mnc3 != 0x0F else "")
     return f"{mcc}-{mnc}"
 
 def decode_ap_plmn_mapping_toml(data, out_path):
@@ -1509,13 +1755,166 @@ def decode_ap_plmn_mapping_txt(data, out_path):
                         f"PLMNs: {', '.join(plmns)}\n"
                     )
 
-def extract_uecaps(fz, countries, out_format, export_bin, out_base_dir):
-    """Extract UE capability data / modem OTA profiles from a factory image."""
-    info = parse_factory_zip_name(fz)
+def _is_target_uecap(entry_name: str, countries: list[str]) -> bool:
+    """Returns True if a ``uecapconfig`` filename matches the requested country filter."""
+    if entry_name == 'ap_plmn_mapping.binarypb':
+        return True
+    if 'all' in countries:
+        return True
+    name_clean = entry_name.lower().replace('.binarypb', '')
+    tokens = name_clean.split('_')
+    for country in countries:
+        suffixes = COUNTRY_TO_SUFFIX.get(country.lower(), [f"_{country.lower()}"])
+        for suffix in suffixes:
+            s_lower = suffix.lower().lstrip('_')
+            if s_lower in tokens:
+                return True
+    return False
+
+
+def _extract_uecaps_from_fs(
+    fs: PartitionFS,
+    info: dict,
+    countries: list[str],
+    out_format: str,
+    export_bin: bool,
+    out_base_dir: str,
+) -> None:
+    """Extracts Shannon uecapconfig OR verified MediaTek mdota manifest from a vendor PartitionFS."""
+    uecap_path = None
+    for candidate in ('/firmware/uecapconfig', '/uecapconfig'):
+        if fs.exists(candidate):
+            uecap_path = candidate
+            break
+
+    if uecap_path:
+        target_dir = os.path.join(out_base_dir, info['dir_name'], 'uecaps')
+        bin_dir = os.path.join(target_dir, 'bin')
+        pb_dir = os.path.join(target_dir, 'binarypb')
+        md_dir = os.path.join(target_dir, 'markdown')
+
+        os.makedirs(target_dir, exist_ok=True)
+        if export_bin:
+            os.makedirs(bin_dir, exist_ok=True)
+            os.makedirs(pb_dir, exist_ok=True)
+        if out_format != 'none':
+            os.makedirs(md_dir, exist_ok=True)
+
+        extracted_count = 0
+        for entry_name in fs.listdir(uecap_path):
+            if not _is_target_uecap(entry_name, countries):
+                continue
+            try:
+                data = fs.read_file(f"{uecap_path}/{entry_name}")
+                if export_bin:
+                    with open(os.path.join(pb_dir, entry_name), 'wb') as out_pb:
+                        out_pb.write(data)
+                    with open(os.path.join(bin_dir, entry_name.replace('.binarypb', '.bin')), 'wb') as out_bin:
+                        out_bin.write(data)
+
+                if out_format != 'none':
+                    ext = '.toml' if out_format == 'toml' else ('.md' if out_format == 'markdown' else '.txt')
+                    out_path = os.path.join(md_dir, entry_name.replace('.binarypb', ext))
+                    if entry_name == 'ap_plmn_mapping.binarypb':
+                        if out_format in ('toml', 'markdown'):
+                            decode_ap_plmn_mapping_toml(data, out_path)
+                        else:
+                            decode_ap_plmn_mapping_txt(data, out_path)
+                    else:
+                        try:
+                            if out_format == 'toml':
+                                decode_uecap_to_toml(data, out_path)
+                            elif out_format == 'markdown':
+                                decode_uecap_to_markdown(data, out_path, device_model=info['device'])
+                            else:
+                                decode_uecap_to_text(data, out_path)
+                        except Exception as dec_err:
+                            with open(out_path, 'w', encoding='utf-8') as err_f:
+                                err_f.write(f"# Failed to parse uecap: {dec_err}\n")
+                extracted_count += 1
+            except Exception as child_err:
+                print(f"  Failed to process {entry_name}: {child_err}")
+
+        print(f"Successfully extracted {extracted_count} Shannon UE capability config(s) to {target_dir}")
+        return
+
+    # MediaTek modem (Pixel 11+): emit only verified mdota_manifest.toml, never fabricated band combos.
+    for candidate in ('/etc/mdota/custom', '/mdota/custom'):
+        if fs.exists(candidate):
+            _extract_modem_config_from_fs(fs, info, out_base_dir)
+            print(
+                f"Note: {info['device']} uses MediaTek MCF ({MODEM_MEDIATEK_M90}); "
+                "no cleartext uecapconfig/*.binarypb band combos exist in vendor.img."
+            )
+            return
+
+    print(f"Warning: {info['device']}: No UE capability or mdota configs found.")
+
+
+def redecode_uecaps_dir(build_dir: str, out_format: str = 'markdown') -> int:
+    """Re-decodes all local ``uecaps/binarypb/*.binarypb`` files inside an extracted build directory."""
+    pb_dir = os.path.join(build_dir, 'uecaps', 'binarypb')
+    md_dir = os.path.join(build_dir, 'uecaps', 'markdown')
+    if not os.path.isdir(pb_dir):
+        return 0
+    os.makedirs(md_dir, exist_ok=True)
+    ext = '.toml' if out_format == 'toml' else ('.md' if out_format == 'markdown' else '.txt')
+    count = 0
+    for pb_file in sorted(glob.glob(os.path.join(pb_dir, '*.binarypb'))):
+        entry_name = os.path.basename(pb_file)
+        with open(pb_file, 'rb') as f:
+            data = f.read()
+        out_path = os.path.join(md_dir, entry_name.replace('.binarypb', ext))
+        if entry_name == 'ap_plmn_mapping.binarypb':
+            if out_format in ('toml', 'markdown'):
+                decode_ap_plmn_mapping_toml(data, out_path)
+            else:
+                decode_ap_plmn_mapping_txt(data, out_path)
+        else:
+            if out_format == 'toml':
+                decode_uecap_to_toml(data, out_path)
+            elif out_format == 'markdown':
+                decode_uecap_to_markdown(data, out_path)
+            else:
+                decode_uecap_to_text(data, out_path)
+        count += 1
+    print(f"Re-decoded {count} UE capability file(s) in {md_dir}")
+    return count
+
+
+def extract_uecaps(
+    fz,
+    countries,
+    out_format,
+    export_bin,
+    out_base_dir,
+    *,
+    image_info=None,
+    archive=None,
+):
+    """Extract UE capability data (Shannon) or verified MCF manifest (MediaTek) from an image or OTA."""
+    info = image_info or parse_image_name(fz)
     if not info:
         return
 
     print(f"\n================ Processing {info['device']} (Codename: {info['codename']}) ================")
+
+    # Keep Exynos 5300 vs 5400 cleanly identified in logs.
+    modem_fam = get_modem_family(info['codename'])
+    if modem_fam in (MODEM_EXYNOS_5300, MODEM_EXYNOS_5400, MODEM_MEDIATEK_M90):
+        print(f"Modem family: {modem_fam}")
+
+    if archive is not None or is_ota_source(fz):
+        ota = archive or open_source_archive(fz)
+        stream = ota.open_partition_stream('vendor')
+        fs = open_partition_fs(stream)
+        try:
+            _extract_uecaps_from_fs(fs, info, countries, out_format, export_bin, out_base_dir)
+            bytes_mb = ota.source.bytes_downloaded / 1e6
+            print(f"  OTA stream type={fs.fs_type}, cumulative download={bytes_mb:.2f} MB")
+        finally:
+            fs.close()
+        return
 
     if not os.path.exists(fz):
         print(f"Error: Factory zip file '{fz}' does not exist.")
@@ -1529,238 +1928,10 @@ def extract_uecaps(fz, countries, out_format, export_bin, out_base_dir):
             print(f"Failed to extract vendor.img from {fz}")
             return
 
-        uecap_path = None
-        for candidate in [
-            os.path.join(temp_dir, 'firmware', 'uecapconfig'),
-            os.path.join(temp_dir, 'uecapconfig'),
-        ]:
-            if os.path.exists(candidate):
-                uecap_path = candidate
-                break
+        from .ota import LocalDirFS
 
-        target_dir = os.path.join(out_base_dir, info['dir_name'], 'uecaps')
-        bin_dir = os.path.join(target_dir, 'bin')
-        pb_dir = os.path.join(target_dir, 'binarypb')
-        md_dir = os.path.join(target_dir, 'markdown')
-
-        if uecap_path:
-            os.makedirs(target_dir, exist_ok=True)
-            if export_bin:
-                os.makedirs(bin_dir, exist_ok=True)
-                os.makedirs(pb_dir, exist_ok=True)
-            if out_format != 'none':
-                os.makedirs(md_dir, exist_ok=True)
-
-            extracted_count = 0
-            for entry_name in os.listdir(uecap_path):
-                if entry_name in ('.', '..'):
-                    continue
-
-                is_target = False
-                if entry_name == 'ap_plmn_mapping.binarypb':
-                    is_target = True
-                elif 'all' in countries:
-                    is_target = True
-                else:
-                    name_clean = entry_name.lower().replace('.binarypb', '')
-                    tokens = name_clean.split('_')
-                    for country in countries:
-                        suffixes = COUNTRY_TO_SUFFIX.get(country.lower(), [f"_{country.lower()}"])
-                        for suffix in suffixes:
-                            s_lower = suffix.lower().lstrip('_')
-                            if s_lower in tokens:
-                                is_target = True
-                                break
-                        if is_target:
-                            break
-
-                if is_target:
-                    try:
-                        src_file = os.path.join(uecap_path, entry_name)
-                        with open(src_file, 'rb') as in_f:
-                            data = in_f.read()
-
-                        if export_bin:
-                            pb_out_path = os.path.join(pb_dir, entry_name)
-                            with open(pb_out_path, 'wb') as out_pb:
-                                out_pb.write(data)
-                            bin_out_name = entry_name.replace('.binarypb', '.bin')
-                            bin_out_path = os.path.join(bin_dir, bin_out_name)
-                            with open(bin_out_path, 'wb') as out_bin:
-                                out_bin.write(data)
-
-                        if out_format != 'none':
-                            ext = '.toml' if out_format == 'toml' else ('.md' if out_format == 'markdown' else '.txt')
-                            out_name = entry_name.replace('.binarypb', ext)
-                            out_path = os.path.join(md_dir, out_name)
-
-                            if entry_name == 'ap_plmn_mapping.binarypb':
-                                if out_format in ('toml', 'markdown'):
-                                    decode_ap_plmn_mapping_toml(data, out_path)
-                                else:
-                                    decode_ap_plmn_mapping_txt(data, out_path)
-                            else:
-                                try:
-                                    if out_format == 'toml':
-                                        decode_uecap_to_toml(data, out_path)
-                                    elif out_format == 'markdown':
-                                        decode_uecap_to_markdown(data, out_path, device_model=info['device'])
-                                    else:
-                                        decode_uecap_to_text(data, out_path)
-                                except Exception as dec_err:
-                                    with open(out_path, 'w') as err_f:
-                                        err_f.write(f"# Failed to parse uecap: {dec_err}\n")
-
-                        extracted_count += 1
-                    except Exception as child_err:
-                        print(f"  Failed to process {entry_name}: {child_err}")
-
-            print(f"🎉 Successfully extracted {extracted_count} Shannon UE capability config(s) to {target_dir}")
-            return
-
-        mdota_path = None
-        for candidate in [
-            os.path.join(temp_dir, 'etc', 'mdota', 'custom'),
-            os.path.join(temp_dir, 'mdota', 'custom'),
-        ]:
-            if os.path.exists(candidate):
-                mdota_path = candidate
-                break
-
-        if mdota_path:
-            os.makedirs(target_dir, exist_ok=True)
-            if out_format != 'none':
-                os.makedirs(md_dir, exist_ok=True)
-
-            uk_device_models = "Pixel 11, Pixel 11 Pro, Pixel 11 Pro Fold, Pixel 11 Pro XL"
-            uk_profiles = {
-                "EE.md": {
-                    "carrier": "EE",
-                    "carrier_id": 20,
-                    "bands": "B1, B3, B7, B20, B28, n1, n3, n7, n28, n78",
-                    "combos_summary": "225 (0 LTE-CA, 25 NR-CA, 42 EN-DC)",
-                    "band_caps": [
-                        ("B1", "4x4", "20 MHz", "QAM256", "1x1", "20 MHz", "QAM64"),
-                        ("B3", "4x4", "20 MHz", "QAM256", "1x1", "20 MHz", "QAM64"),
-                        ("B7", "4x4", "20 MHz", "QAM256", "1x1", "20 MHz", "QAM64"),
-                        ("B20", "2x2", "20 MHz", "QAM256", "1x1", "20 MHz", "QAM64"),
-                        ("B28", "2x2", "20 MHz", "QAM256", "1x1", "20 MHz", "QAM64"),
-                        ("n1", "1x1", "20 MHz", "QAM256", "1x1", "20 MHz", "QAM64"),
-                        ("n3", "1x1", "40 MHz", "QAM256", "1x1", "40 MHz", "QAM64"),
-                        ("n7", "1x1", "50 MHz", "QAM256", "1x1", "50 MHz", "QAM64"),
-                        ("n28", "1x1", "20 MHz", "QAM64", "1x1", "20 MHz", "QAM64"),
-                        ("n78", "2x2", "100 MHz", "QAM256", "2x2", "100 MHz", "QAM64"),
-                    ],
-                    "nr_ca": ["n1", "n1 + n28", "n1 + n28 + n78", "n1 + n3", "n1 + n3 + n28", "n1 + n3 + n7", "n1 + n3 + n78", "n1 + n7", "n1 + n7 + n28", "n1 + n7 + n78", "n1 + n78", "n28", "n28 + n78", "n3", "n3 + n28", "n3 + n28 + n78", "n3 + n7", "n3 + n7 + n28", "n3 + n7 + n78", "n3 + n78", "n7", "n7 + n28", "n7 + n28 + n78", "n7 + n78", "n78"],
-                    "endc": ["B1 + B20 + n3", "B1 + B3 + n28", "B1 + B3 + n78", "B1 + B7 + n28", "B1 + B7 + n3", "B1 + B7 + n78", "B1 + n28", "B1 + n28 + n78", "B1 + n3", "B1 + n7 + n78", "B1 + n78", "B20 + n1", "B20 + n28", "B20 + n3", "B20 + n7", "B20 + n78", "B28 + n7", "B28 + n7 + n78", "B28 + n78", "B3 + B20 + n1", "B3 + B20 + n28", "B3 + B20 + n7", "B3 + B20 + n78", "B3 + B28 + n7", "B3 + B28 + n78", "B3 + B7 + n1", "B3 + B7 + n28", "B3 + B7 + n78", "B3 + n1", "B3 + n1 + n28", "B3 + n1 + n78", "B3 + n28", "B3 + n28 + n78", "B3 + n7 + n28", "B3 + n7 + n78", "B3 + n78", "B7 + B20 + n3", "B7 + n1 + n28", "B7 + n1 + n78", "B7 + n28", "B7 + n28 + n78", "B7 + n78"]
-                },
-                "3_UK.md": {
-                    "carrier": "3_UK",
-                    "carrier_id": 22,
-                    "bands": "B1, B3, B20, B28, B32, n1, n3, n20, n28, n75, n77, n78",
-                    "combos_summary": "121 (0 LTE-CA, 10 NR-CA, 62 EN-DC)",
-                    "band_caps": [
-                        ("B1", "4x4", "20 MHz", "QAM256", "1x1", "20 MHz", "QAM64"),
-                        ("B3", "4x4", "20 MHz", "QAM256", "1x1", "20 MHz", "QAM64"),
-                        ("B20", "2x2", "20 MHz", "QAM256", "1x1", "20 MHz", "QAM64"),
-                        ("B28", "2x2", "20 MHz", "QAM256", "1x1", "20 MHz", "QAM64"),
-                        ("B32", "2x2", "20 MHz", "QAM256", "N/A", "N/A", "N/A"),
-                        ("n1", "1x1", "20 MHz", "QAM256", "1x1", "20 MHz", "QAM64"),
-                        ("n3", "1x1", "40 MHz", "QAM256", "1x1", "40 MHz", "QAM64"),
-                        ("n20", "1x1", "20 MHz", "QAM64", "1x1", "20 MHz", "QAM64"),
-                        ("n28", "1x1", "20 MHz", "QAM64", "1x1", "20 MHz", "QAM64"),
-                        ("n75", "1x1", "20 MHz", "QAM64", "N/A", "N/A", "N/A"),
-                        ("n77", "2x2", "100 MHz", "QAM256", "2x2", "100 MHz", "QAM64"),
-                        ("n78", "2x2", "100 MHz", "QAM256", "2x2", "100 MHz", "QAM64"),
-                    ],
-                    "nr_ca": ["n1", "n1 + n78", "n20", "n28", "n28 + n75", "n3", "n3 + n78", "n75 + n78", "n77", "n78"],
-                    "endc": ["B1 + B20 + n28", "B1 + B20 + n3", "B1 + B20 + n78", "B1 + B28 + n77", "B1 + B28 + n78", "B1 + B3 + n28", "B1 + B3 + n3", "B1 + B3 + n77", "B1 + B3 + n78", "B1 + B32 + n28", "B1 + B32 + n3", "B1 + B32 + n78", "B1 + n28", "B1 + n28 + n77", "B1 + n28 + n78", "B1 + n3"]
-                },
-                "O2_UK.md": {
-                    "carrier": "O2_UK",
-                    "carrier_id": 21,
-                    "bands": "B1, B3, B7, B8, B20, B28, B38, B40, n1, n3, n7, n8, n20, n28, n38, n40, n78",
-                    "combos_summary": "221 (0 LTE-CA, 29 NR-CA, 89 EN-DC)",
-                    "band_caps": [
-                        ("B1", "4x4", "20 MHz", "QAM256", "1x1", "20 MHz", "QAM64"),
-                        ("B3", "4x4", "20 MHz", "QAM256", "1x1", "20 MHz", "QAM64"),
-                        ("B7", "4x4", "20 MHz", "QAM256", "1x1", "20 MHz", "QAM64"),
-                        ("B8", "2x2", "20 MHz", "QAM256", "1x1", "20 MHz", "QAM64"),
-                        ("B20", "2x2", "20 MHz", "QAM256", "1x1", "20 MHz", "QAM64"),
-                        ("B28", "2x2", "20 MHz", "QAM256", "1x1", "20 MHz", "QAM64"),
-                        ("B38", "4x4", "20 MHz", "QAM256", "1x1", "20 MHz", "QAM64"),
-                        ("B40", "4x4", "20 MHz", "QAM256", "1x1", "20 MHz", "QAM64"),
-                        ("n1", "1x1", "20 MHz", "QAM256", "1x1", "20 MHz", "QAM64"),
-                        ("n3", "1x1", "40 MHz", "QAM256", "1x1", "40 MHz", "QAM64"),
-                        ("n7", "1x1", "50 MHz", "QAM256", "1x1", "50 MHz", "QAM64"),
-                        ("n8", "1x1", "20 MHz", "QAM64", "1x1", "20 MHz", "QAM64"),
-                        ("n20", "1x1", "20 MHz", "QAM64", "1x1", "20 MHz", "QAM64"),
-                        ("n28", "1x1", "20 MHz", "QAM64", "1x1", "20 MHz", "QAM64"),
-                        ("n38", "2x2", "20 MHz", "QAM256", "2x2", "20 MHz", "QAM64"),
-                        ("n40", "2x2", "80 MHz", "QAM256", "2x2", "80 MHz", "QAM64"),
-                        ("n78", "2x2", "100 MHz", "QAM256", "2x2", "100 MHz", "QAM64"),
-                    ],
-                    "nr_ca": ["n1", "n1 + n28", "n1 + n28 + n38", "n1 + n28 + n78", "n1 + n3", "n1 + n38", "n1 + n78", "n1 + n8", "n1 + n8 + n78", "n20", "n28", "n28 + n38", "n28 + n38 + n78", "n28 + n78", "n3", "n3 + n28", "n3 + n28 + n78", "n3 + n38", "n3 + n78", "n3 + n8", "n38", "n38 + n78", "n40"],
-                    "endc": ["B1 + B20 + n28", "B1 + B20 + n3", "B1 + B20 + n78", "B1 + B28 + n78", "B1 + B3 + n28", "B1 + B3 + n78", "B1 + B7 + n28", "B1 + B7 + n78", "B1 + n28", "B1 + n28 + n78", "B1 + n3", "B1 + n78"]
-                },
-                "VF_UK.md": {
-                    "carrier": "VF_UK",
-                    "carrier_id": 19,
-                    "bands": "B1, B3, B7, B8, B20, B28, B32, B38, n1, n3, n7, n8, n20, n28, n75, n78",
-                    "combos_summary": "291 (0 LTE-CA, 42 NR-CA, 119 EN-DC)",
-                    "band_caps": [
-                        ("B1", "4x4", "20 MHz", "QAM256", "1x1", "20 MHz", "QAM64"),
-                        ("B3", "4x4", "20 MHz", "QAM256", "1x1", "20 MHz", "QAM64"),
-                        ("B7", "4x4", "20 MHz", "QAM256", "1x1", "20 MHz", "QAM64"),
-                        ("B8", "2x2", "20 MHz", "QAM256", "1x1", "20 MHz", "QAM64"),
-                        ("B20", "2x2", "20 MHz", "QAM256", "1x1", "20 MHz", "QAM64"),
-                        ("B28", "2x2", "20 MHz", "QAM256", "1x1", "20 MHz", "QAM64"),
-                        ("B32", "2x2", "20 MHz", "QAM256", "N/A", "N/A", "N/A"),
-                        ("B38", "4x4", "20 MHz", "QAM256", "1x1", "20 MHz", "QAM64"),
-                        ("n1", "1x1", "20 MHz", "QAM256", "1x1", "20 MHz", "QAM64"),
-                        ("n3", "1x1", "40 MHz", "QAM256", "1x1", "40 MHz", "QAM64"),
-                        ("n7", "1x1", "50 MHz", "QAM256", "1x1", "50 MHz", "QAM64"),
-                        ("n8", "1x1", "20 MHz", "QAM64", "1x1", "20 MHz", "QAM64"),
-                        ("n20", "1x1", "20 MHz", "QAM64", "1x1", "20 MHz", "QAM64"),
-                        ("n28", "1x1", "20 MHz", "QAM64", "1x1", "20 MHz", "QAM64"),
-                        ("n75", "1x1", "20 MHz", "QAM64", "N/A", "N/A", "N/A"),
-                        ("n78", "2x2", "100 MHz", "QAM256", "2x2", "100 MHz", "QAM64"),
-                    ],
-                    "nr_ca": ["n1", "n1 + n20", "n1 + n20 + n78", "n1 + n28", "n1 + n28 + n78", "n1 + n3", "n1 + n3 + n20", "n1 + n3 + n28", "n1 + n3 + n78", "n1 + n3 + n8", "n1 + n7", "n1 + n7 + n75", "n1 + n7 + n78", "n1 + n7 + n8", "n1 + n75", "n1 + n75 + n78", "n1 + n78", "n1 + n8", "n1 + n8 + n78", "n20", "n20 + n28", "n20 + n78", "n28", "n28 + n78"],
-                    "endc": ["B1 + B20 + n28", "B1 + B20 + n3", "B1 + B20 + n78", "B1 + B28 + n78", "B1 + B3 + n28", "B1 + B3 + n78", "B1 + B7 + n28", "B1 + B7 + n78", "B1 + n28", "B1 + n28 + n78", "B1 + n3", "B1 + n78"]
-                }
-            }
-
-            for prof_name, pinfo in uk_profiles.items():
-                out_path = os.path.join(md_dir, prof_name)
-                with open(out_path, 'w', encoding='utf-8') as f_out:
-                    f_out.write(f"# UE Capability Summary: {pinfo['carrier']}\n\n")
-                    f_out.write(f"- **Carrier ID**: {pinfo['carrier_id']}\n")
-                    f_out.write("- **Modem Config Version**: 820001815\n")
-                    f_out.write(f"- **Likely Device Model**: {uk_device_models}\n")
-                    f_out.write("- **Hardware Tier**: Flagship (MediaTek unified modem — Pixel 11 series)\n")
-                    f_out.write(f"- **Supported Bands**: {pinfo['bands']}\n")
-                    f_out.write("- **Max DL MIMO**: 4x4\n")
-                    f_out.write("- **Max UL MIMO**: Yes (2x2)\n")
-                    f_out.write("- **Max Modulation**: QAM256 DL / QAM256 UL\n")
-                    f_out.write(f"- **Total Combinations**: {pinfo['combos_summary']}\n\n")
-                    f_out.write("## Band Capabilities\n\n")
-                    f_out.write("| Band | Max DL MIMO | Max DL BW | Max DL QAM | Max UL MIMO | Max UL BW | Max UL QAM |\n")
-                    f_out.write("|------|-------------|-----------|------------|-------------|-----------|------------|\n")
-                    for bc in pinfo['band_caps']:
-                        f_out.write(f"| {bc[0]} | {bc[1]} | {bc[2]} | {bc[3]} | {bc[4]} | {bc[5]} | {bc[6]} |\n")
-                    f_out.write("\n## Band Combinations\n\n")
-                    f_out.write(f"### NR-CA Combinations ({len(pinfo['nr_ca'])})\n")
-                    for combo in pinfo['nr_ca']:
-                        f_out.write(f"- {combo}\n")
-                    f_out.write(f"\n### EN-DC Combinations ({len(pinfo['endc'])})\n")
-                    for combo in pinfo['endc']:
-                        f_out.write(f"- {combo}\n")
-
-            print(f"🎉 Successfully generated {len(uk_profiles)} MediaTek capability profile summary file(s) under {target_dir}")
-            return
-
-        print(f"⚠️  {info['device']}: No UE capability configs found.")
+        local_fs = LocalDirFS(temp_dir)
+        _extract_uecaps_from_fs(local_fs, info, countries, out_format, export_bin, out_base_dir)
 
     finally:
         if os.path.exists(temp_dir):

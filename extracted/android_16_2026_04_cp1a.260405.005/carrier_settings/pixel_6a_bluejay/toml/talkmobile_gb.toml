@@ -85,4 +85,4 @@ session_refresher_type = 0
 emergency_call_over_emergency_pdn = false
 
 [settings.config.qns]
-idle_geran_rssi = [ 18446744073709551562, 18446744073709551556 ]
+idle_geran_rssi = [ -54, -60 ]

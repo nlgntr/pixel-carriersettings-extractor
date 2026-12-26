@@ -74,7 +74,7 @@ session_refresh_method = 0
 session_refresher_type = 0
 
 [settings.config.qns]
-idle_geran_rssi = [ 18446744073709551562, 18446744073709551556 ]
+idle_geran_rssi = [ -54, -60 ]
 
 [settings.config.vendor]
 ims = { carrier_config_use_aosp_ims_config = true }

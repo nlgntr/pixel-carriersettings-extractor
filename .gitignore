@@ -14,9 +14,17 @@ COMMIT_MSG.txt
 # Exception: the compact protobuf web dashboard artifact is intentionally tracked.
 !docs/carrier_data.pb
 *.db
+# Ignore raw MediaTek modem OTA binaries (verified manifest TOML is tracked instead)
+*.mcfnwota
+*.mcfopota
+*.mcfota
 
-# Ignore temporary partition images
-temp_*.img
+# Ignore Python bytecode and caches
+__pycache__/
+*.py[cod]
+
+# Ignore temporary partition images and extraction directories
+temp_*
 
 # Ignore legacy extraction directories
 extracted_carrier_settings/

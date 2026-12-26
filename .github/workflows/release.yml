@@ -26,20 +26,52 @@ jobs:
         with:
           fetch-depth: 0
 
-      - name: Setup Python
-        uses: actions/setup-python@v6
+      - name: Setup uv
+        uses: astral-sh/setup-uv@v5
         with:
-          python-version: '3.13'
+          enable-cache: true
 
-      # 1. Bump version and push tag via GitHub API (restricted to main)
+      - name: Sync dependencies and verify
+        run: |
+          uv sync --frozen
+          uv run python -m unittest discover -s tests -v
+
+      # 1. Honour pyproject.toml version floor when explicitly bumped (e.g. v2.0.0)
+      - name: Determine version floor from pyproject.toml
+        id: version_floor
+        run: |
+          python3 - <<'PY'
+          import os, re, subprocess, tomllib
+          with open("pyproject.toml", "rb") as f:
+              pkg_ver = str(tomllib.load(f)["project"]["version"]).strip().lstrip("v")
+          def parse_semver(s: str) -> tuple[int, int, int] | None:
+              m = re.match(r"^(\d+)\.(\d+)\.(\d+)$", s.strip().lstrip("v"))
+              return tuple(int(g) for g in m.groups()) if m else None
+          pkg_tuple = parse_semver(pkg_ver)
+          tags_raw = subprocess.check_output(["git", "tag", "-l", "v*"], text=True).splitlines()
+          tag_tuples = [t for t in (parse_semver(x) for x in tags_raw) if t is not None]
+          latest_tag = max(tag_tuples) if tag_tuples else (0, 0, 0)
+          custom = pkg_ver if (pkg_tuple is not None and pkg_tuple > latest_tag) else ""
+          print(f"pyproject={pkg_ver} latest_tag=v{'.'.join(map(str, latest_tag))} custom_tag={custom or '(auto)'}")
+          with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as out:
+              out.write(f"custom_tag={custom}\n")
+          PY
+
+      # 2. Bump version and push tag via GitHub API (restricted to main)
       - name: Bump version and push tag
         id: tag_version
         if: github.ref == 'refs/heads/main'
         uses: mathieudutour/github-tag-action@v6.2
         with:
           github_token: ${{ secrets.GITHUB_TOKEN }}
+          custom_tag: ${{ steps.version_floor.outputs.custom_tag }}
+          commit_analyzer_preset: conventionalcommits
+          custom_release_rules: |
+            #major:major
+            #minor:minor
+            #patch:patch
 
-      # 2. Create a GitHub Release using the bumped tag (restricted to main)
+      # 3. Create a GitHub Release using the bumped tag (restricted to main)
       - name: Create a GitHub Release
         uses: ncipollo/release-action@v1
         if: github.ref == 'refs/heads/main' && steps.tag_version.outputs.new_tag != ''
@@ -49,12 +81,11 @@ jobs:
           body: ${{ steps.tag_version.outputs.changelog }}
           skipIfReleaseExists: true
 
-      # 3. Compile static showcase database
+      # 4. Compile static showcase database
       - name: Compile Showcase Database
-        run: |
-          python3 main.py compile
+        run: uv run pixel-extractor compile
 
-      # 4. Deploy the compiled docs directory to GitHub Pages
+      # 5. Deploy the compiled docs directory to GitHub Pages
       - name: Setup Pages
         uses: actions/configure-pages@v5
 

@@ -1,0 +1,2016 @@
+# Verified MediaTek MCF (mdota) manifest extracted from vendor/etc/mdota/custom/
+# Do not edit manually; regenerate via pixel-extractor.
+
+format = "mediatek_mcf"
+note = "MediaTek MCF containers hold pruned 32-bit combo hashes referencing compiled modem.img tables; cleartext 3GPP band combinations are not present in vendor.img."
+device = "Pixel 11"
+codename = "cubs"
+modem_build = "a900a-QPR_261007-261007-M-165371442026.1007.1215242.2532.00.0"
+carrier_config_meta = "MD_Project_Name=MT6986D_EVB(NLIWG_TC50_P26_CUSTOM)__R17R2MP2\r\nMCF_IMG_MD_Label=a900a-QPR_261007-261007-M-16537144\r\nMCF_IMG_Build_Time=2026/10/07_12:00:52"
+total_mcf_files = 178
+
+[[uk_operators]]
+profile = "VF_UK"
+friendly_name = "Vodafone UK"
+sbpid = 6
+plmns = [ "23415", "23491" ]
+nwota_files = [ "MTK_NWOTA_SBPID_6.mcfnwota" ]
+opota_files = [ "MTK_OPOTA_SBPID_6.mcfopota", "MTK_OPOTA_VODAFONE_DE.mcfopota", "MTK_OPOTA_VODAFONE_GB.mcfopota" ]
+nwota_combo_hash_entries = 7133
+nwota_sha256 = "f54a2d5229566debeb633be19ad7abed720bff799600ac165aa304cb2efb80ea"
+opota_sha256 = "1028679132f3f39a7bcc8a4c313c4dc8ffc000c659c5bb2c0b6b6dd555db2ee3"
+modem_build = "a900a-QPR_261007-261007-M-165371442026.1007.1215202.2532.00.0"
+
+[[uk_operators]]
+profile = "3_UK"
+friendly_name = "Three UK"
+sbpid = 11
+plmns = [ "23420", "23494", "23439" ]
+nwota_files = [ "MTK_NWOTA_SBPID_11.mcfnwota" ]
+opota_files = [ "MTK_OPOTA_SBPID_11.mcfopota", "MTK_OPOTA_THREE_AT.mcfopota", "MTK_OPOTA_THREE_AT_PROJECT_SPECIFIC.mcfopota", "MTK_OPOTA_THREE_GB.mcfopota", "MTK_OPOTA_THREE_IE.mcfopota" ]
+nwota_combo_hash_entries = 13213
+nwota_sha256 = "a6ddbc55237d03675bea1b31e567355e8d197b8ff80a8998ec9d77bcfffce6a9"
+opota_sha256 = "f6ae94b80abdbfa1f9abbfad946e4ce4af9eb321ecdfc4fc8f5637667b50435c"
+modem_build = "a900a-QPR_261007-261007-M-165371442026.1007.1215202.2532.00.0"
+
+[[uk_operators]]
+profile = "O2_UK"
+friendly_name = "O2 UK"
+sbpid = 15
+plmns = [ "23410", "23402" ]
+nwota_files = [ "MTK_NWOTA_SBPID_15.mcfnwota" ]
+opota_files = [ "MTK_OPOTA_O2_DE.mcfopota", "MTK_OPOTA_O2_GB.mcfopota", "MTK_OPOTA_SBPID_15.mcfopota" ]
+nwota_combo_hash_entries = 5809
+nwota_sha256 = "8a4a65656aa37380ee4dacf72f9cd14dd2e19578885558512a8eb11993da75e7"
+opota_sha256 = "7b8b96bcf6ef4d0554a3975465030c6ef5a36265db3b735eeb54200c60900a8a"
+modem_build = "a900a-QPR_261007-261007-M-165371442026.1007.1215202.2532.00.0"
+
+[[uk_operators]]
+profile = "EE"
+friendly_name = "EE UK"
+sbpid = 16
+plmns = [ "23430", "23433", "23434", "23486" ]
+nwota_files = [ "MTK_NWOTA_SBPID_16.mcfnwota" ]
+opota_files = [ "MTK_OPOTA_SBPID_16.mcfopota" ]
+nwota_combo_hash_entries = 507
+nwota_sha256 = "d00039d69af031838602351c5415e6ba8aa9a8c9a9ee30dd21621ea9a122ad22"
+opota_sha256 = "dbe00b1979adf4892ea46ea83da356d47cb065528ca6b5bd3e3f8f66b902e206"
+modem_build = "a900a-QPR_261007-261007-M-165371442026.1007.1215202.2532.00.0"
+
+[[files]]
+filename = "MTK_NWOTA_BELL_CA_PROJECT_SPECIFIC.mcfnwota"
+ota_type = "NW-OTA"
+size_bytes = 224
+sha256 = "59b0bf4bef2645f9d25448aa2ba82f5ec1a8f307deedfff4b73a0d01e0613bd9"
+modem_build = "a900a-QPR_261007-261007-M-165371442026.1007.1215242.2532.00.0"
+target_tags = [ "121_NA_NA" ]
+section_count = 2
+combo_hash_entries = 0
+lid_ids = [ "0xe06d" ]
+
+[[files]]
+filename = "MTK_NWOTA_GENERAL.mcfnwota"
+ota_type = "NW-OTA"
+size_bytes = 1400508
+sha256 = "f4efd3e59eab61ff4a6f63c80a76e7b0817684a9cd8b17b31656f29216b6c089"
+modem_build = "a900a-QPR_261007-261007-M-165371442026.1007.1215202.2532.00.0"
+target_tags = [ "NA_NA_NA" ]
+section_count = 44
+combo_hash_entries = 95945
+lid_ids = [ "0xe068", "0xe06e" ]
+
+[[files]]
+filename = "MTK_NWOTA_GENERAL_001_01.mcfnwota"
+ota_type = "NW-OTA"
+size_bytes = 416
+sha256 = "3395aa26bb05c809c0c44d9af993e69b60819db0272d073d40af28daedcd66d0"
+modem_build = "a900a-QPR_261007-261007-M-165371442026.1007.1215242.2532.00.0"
+target_tags = []
+section_count = 2
+combo_hash_entries = 0
+lid_ids = [ "0xe06e" ]
+
+[[files]]
+filename = "MTK_NWOTA_GENERAL_302.mcfnwota"
+ota_type = "NW-OTA"
+size_bytes = 216
+sha256 = "0c5cd3c37e8798a44b1b6a09fca8484c20a19cf866fa508cf5c42d993250669a"
+modem_build = "a900a-QPR_261007-261007-M-165371442026.1007.1215242.2532.00.0"
+target_tags = []
+section_count = 2
+combo_hash_entries = 0
+lid_ids = [ "0x03c0" ]
+
+[[files]]
+filename = "MTK_NWOTA_GENERAL_310.mcfnwota"
+ota_type = "NW-OTA"
+size_bytes = 216
+sha256 = "b9dbb3afe4494a75e6d014617a38c68a051d93f57031ae0cf3c761faf18fa995"
+modem_build = "a900a-QPR_261007-261007-M-165371442026.1007.1215242.2532.00.0"
+target_tags = []
+section_count = 2
+combo_hash_entries = 0
+lid_ids = [ "0x03c0" ]
+
+[[files]]
+filename = "MTK_NWOTA_GENERAL_311.mcfnwota"
+ota_type = "NW-OTA"
+size_bytes = 216
+sha256 = "2501993d9003f29be21d021d4df4f3f7ee0df2318f3d147155930168038287c2"
+modem_build = "a900a-QPR_261007-261007-M-165371442026.1007.1215242.2532.00.0"
+target_tags = []
+section_count = 2
+combo_hash_entries = 0
+lid_ids = [ "0x03c0" ]
+
+[[files]]
+filename = "MTK_NWOTA_GENERAL_312.mcfnwota"
+ota_type = "NW-OTA"
+size_bytes = 216
+sha256 = "c3062775a227bd889b9a0f75ddc6be4b3d034afdb913c330cb628ffb50a64e41"
+modem_build = "a900a-QPR_261007-261007-M-165371442026.1007.1215242.2532.00.0"
+target_tags = []
+section_count = 2
+combo_hash_entries = 0
+lid_ids = [ "0x03c0" ]
+
+[[files]]
+filename = "MTK_NWOTA_GENERAL_313.mcfnwota"
+ota_type = "NW-OTA"
+size_bytes = 216
+sha256 = "1ea50c4f4f7484f5e49bb5b1e86a0e73c8a99eefaf5622134b0a876d1255aea9"
+modem_build = "a900a-QPR_261007-261007-M-165371442026.1007.1215242.2532.00.0"
+target_tags = []
+section_count = 2
+combo_hash_entries = 0
+lid_ids = [ "0x03c0" ]
+
+[[files]]
+filename = "MTK_NWOTA_GENERAL_314.mcfnwota"
+ota_type = "NW-OTA"
+size_bytes = 216
+sha256 = "098349286f747977fedaded2a352b475153b958cc61466d6cd605d1b9511c6e0"
+modem_build = "a900a-QPR_261007-261007-M-165371442026.1007.1215242.2532.00.0"
+target_tags = []
+section_count = 2
+combo_hash_entries = 0
+lid_ids = [ "0x03c0" ]
+
+[[files]]
+filename = "MTK_NWOTA_GENERAL_315.mcfnwota"
+ota_type = "NW-OTA"
+size_bytes = 216
+sha256 = "433a77e717e3a06daefaa6e6f71d51e867176c3a6d67de78baf86ec7190851fa"
+modem_build = "a900a-QPR_261007-261007-M-165371442026.1007.1215242.2532.00.0"
+target_tags = []
+section_count = 2
+combo_hash_entries = 0
+lid_ids = [ "0x03c0" ]
+
+[[files]]
+filename = "MTK_NWOTA_GENERAL_316.mcfnwota"
+ota_type = "NW-OTA"
+size_bytes = 216
+sha256 = "7d7041f33eb56a38a2146b3ce5bac6274ce705b259ef25a7e4b34aeff18f67c9"
+modem_build = "a900a-QPR_261007-261007-M-165371442026.1007.1215242.2532.00.0"
+target_tags = []
+section_count = 2
+combo_hash_entries = 0
+lid_ids = [ "0x03c0" ]
+
+[[files]]
+filename = "MTK_NWOTA_GENERAL_440.mcfnwota"
+ota_type = "NW-OTA"
+size_bytes = 180
+sha256 = "936728dea9f28f8e1ed9bda68dd7fead63765ef949ba2c9bdb3d2437bde2efdc"
+modem_build = "a900a-QPR_261007-261007-M-165371442026.1007.1215242.2532.00.0"
+target_tags = []
+section_count = 2
+combo_hash_entries = 0
+lid_ids = [ "0x0542" ]
+
+[[files]]
+filename = "MTK_NWOTA_GENERAL_441.mcfnwota"
+ota_type = "NW-OTA"
+size_bytes = 180
+sha256 = "f96d64227e251124cc30039b28b3a9eafe80938e97bf149cac3468ac8ccef4f7"
+modem_build = "a900a-QPR_261007-261007-M-165371442026.1007.1215242.2532.00.0"
+target_tags = []
+section_count = 2
+combo_hash_entries = 0
+lid_ids = [ "0x0542" ]
+
+[[files]]
+filename = "MTK_NWOTA_SBPID_10001.mcfnwota"
+ota_type = "NW-OTA"
+size_bytes = 416
+sha256 = "0d918d7cc355984a523cb563f351ee94c489cbb7eb612cc8a175aeafce6f2368"
+modem_build = "a900a-QPR_261007-261007-M-165371442026.1007.1215202.2532.00.0"
+target_tags = [ "10001_NA_NA" ]
+section_count = 2
+combo_hash_entries = 0
+lid_ids = [ "0xe06e" ]
+
+[[files]]
+filename = "MTK_NWOTA_SBPID_10002.mcfnwota"
+ota_type = "NW-OTA"
+size_bytes = 416
+sha256 = "35569a772cdd0d398caf82b009f6626067a479a2e1db821b542eea0dc326d4fd"
+modem_build = "a900a-QPR_261007-261007-M-165371442026.1007.1215202.2532.00.0"
+target_tags = [ "10002_NA_NA" ]
+section_count = 2
+combo_hash_entries = 0
+lid_ids = [ "0xe06e" ]
+
+[[files]]
+filename = "MTK_NWOTA_SBPID_1003.mcfnwota"
+ota_type = "NW-OTA"
+size_bytes = 27308
+sha256 = "925b675f89e6e94028da1aab2d017c4c3f3c2b47445cb542693768a0fc82b9db"
+modem_build = "a900a-QPR_261007-261007-M-165371442026.1007.1215202.2532.00.0"
+target_tags = [ "1003_NA_NA" ]
+section_count = 2
+combo_hash_entries = 1947
+lid_ids = [ "0xe068" ]
+
+[[files]]
+filename = "MTK_NWOTA_SBPID_102.mcfnwota"
+ota_type = "NW-OTA"
+size_bytes = 13180
+sha256 = "8e3e628d0668541301a5ee5eb7e4ba34128ca97daeb7ea175e02cefe1481ecf7"
+modem_build = "a900a-QPR_261007-261007-M-165371442026.1007.1215202.2532.00.0"
+target_tags = [ "102_NA_NA" ]
+section_count = 2
+combo_hash_entries = 1065
+lid_ids = [ "0xe068" ]
+
+[[files]]
+filename = "MTK_NWOTA_SBPID_103.mcfnwota"
+ota_type = "NW-OTA"
+size_bytes = 2236
+sha256 = "db54bacb7a4c0aa928e40b183607bf6dfe3512add07299414c58f310013b8a23"
+modem_build = "a900a-QPR_261007-261007-M-165371442026.1007.1215202.2532.00.0"
+target_tags = [ "103_NA_NA" ]
+section_count = 2
+combo_hash_entries = 172
+lid_ids = [ "0xe068" ]
+
+[[files]]
+filename = "MTK_NWOTA_SBPID_104.mcfnwota"
+ota_type = "NW-OTA"
+size_bytes = 2280
+sha256 = "34562f1d2c3b018c8d933ad696a24fc76d12237976009f86d838b15129934acd"
+modem_build = "a900a-QPR_261007-261007-M-165371442026.1007.1215202.2532.00.0"
+target_tags = [ "104_NA_NA" ]
+section_count = 2
+combo_hash_entries = 172
+lid_ids = [ "0xe068" ]
+
+[[files]]
+filename = "MTK_NWOTA_SBPID_106.mcfnwota"
+ota_type = "NW-OTA"
+size_bytes = 13180
+sha256 = "4810c7ab4e89ac383024b98b831c1a161c0d2789c15693dadb23a5f03f674d9d"
+modem_build = "a900a-QPR_261007-261007-M-165371442026.1007.1215202.2532.00.0"
+target_tags = [ "106_NA_NA" ]
+section_count = 2
+combo_hash_entries = 1065
+lid_ids = [ "0xe068" ]
+
+[[files]]
+filename = "MTK_NWOTA_SBPID_107.mcfnwota"
+ota_type = "NW-OTA"
+size_bytes = 37212
+sha256 = "d25f4fb4a08199fcacfd148655a4c4cd3d8c0b8c60217440d4772fd1f2387dfc"
+modem_build = "a900a-QPR_261007-261007-M-165371442026.1007.1215202.2532.00.0"
+target_tags = [ "107_NA_NA" ]
+section_count = 3
+combo_hash_entries = 2562
+lid_ids = [ "0xe068" ]
+
+[[files]]
+filename = "MTK_NWOTA_SBPID_108.mcfnwota"
+ota_type = "NW-OTA"
+size_bytes = 4972
+sha256 = "cfd884d1d59b50263633ec3d236329670c0d7f8eaf0a841eae1166f27c5ce896"
+modem_build = "a900a-QPR_261007-261007-M-165371442026.1007.1215202.2532.00.0"
+target_tags = [ "108_NA_NA" ]
+section_count = 2
+combo_hash_entries = 401
+lid_ids = [ "0xe068" ]
+
+[[files]]
+filename = "MTK_NWOTA_SBPID_109.mcfnwota"
+ota_type = "NW-OTA"
+size_bytes = 4972
+sha256 = "b91b3e9953e8356ceefb0db63bb58b84cc3f6bad53bbf7a9cc0c1cbf948bb9fe"
+modem_build = "a900a-QPR_261007-261007-M-165371442026.1007.1215202.2532.00.0"
+target_tags = [ "109_NA_NA" ]
+section_count = 2
+combo_hash_entries = 401
+lid_ids = [ "0xe068" ]
+
+[[files]]
+filename = "MTK_NWOTA_SBPID_11.mcfnwota"
+ota_type = "NW-OTA"
+size_bytes = 190324
+sha256 = "a6ddbc55237d03675bea1b31e567355e8d197b8ff80a8998ec9d77bcfffce6a9"
+modem_build = "a900a-QPR_261007-261007-M-165371442026.1007.1215202.2532.00.0"
+target_tags = [ "11_NA_NA", "11_232_05", "11_232_10", "11_232_14", "11_238_06", "11_240_02" ]
+section_count = 7
+combo_hash_entries = 13213
+lid_ids = [ "0xe068" ]
+
+[[files]]
+filename = "MTK_NWOTA_SBPID_110.mcfnwota"
+ota_type = "NW-OTA"
+size_bytes = 4972
+sha256 = "0bf6b275782a953a246d9585c20f7de5b4a5090732fd109ccd77565118295c81"
+modem_build = "a900a-QPR_261007-261007-M-165371442026.1007.1215202.2532.00.0"
+target_tags = [ "110_NA_NA" ]
+section_count = 2
+combo_hash_entries = 401
+lid_ids = [ "0xe068" ]
+
+[[files]]
+filename = "MTK_NWOTA_SBPID_111.mcfnwota"
+ota_type = "NW-OTA"
+size_bytes = 7948
+sha256 = "ad4079c601d9aa0ef156ad133a12eb1a03b2f6b9cf3fd92ab1e9d316d483deda"
+modem_build = "a900a-QPR_261007-261007-M-165371442026.1007.1215202.2532.00.0"
+target_tags = [ "111_NA_NA" ]
+section_count = 2
+combo_hash_entries = 651
+lid_ids = [ "0xe068" ]
+
+[[files]]
+filename = "MTK_NWOTA_SBPID_112.mcfnwota"
+ota_type = "NW-OTA"
+size_bytes = 1348
+sha256 = "3bc7505e888f44363faa747e1968a1fa7216b0737416e0464d1519f26a81d638"
+modem_build = "a900a-QPR_261007-261007-M-165371442026.1007.1215202.2532.00.0"
+target_tags = [ "112_NA_NA" ]
+section_count = 2
+combo_hash_entries = 99
+lid_ids = [ "0xe068" ]
+
+[[files]]
+filename = "MTK_NWOTA_SBPID_114.mcfnwota"
+ota_type = "NW-OTA"
+size_bytes = 13180
+sha256 = "9109a48b43c9ee936b5f005a8a34bc7d7b607dad19c4d2add4377303cfd6ab8c"
+modem_build = "a900a-QPR_261007-261007-M-165371442026.1007.1215202.2532.00.0"
+target_tags = [ "114_NA_NA" ]
+section_count = 2
+combo_hash_entries = 1065
+lid_ids = [ "0xe068" ]
+
+[[files]]
+filename = "MTK_NWOTA_SBPID_115.mcfnwota"
+ota_type = "NW-OTA"
+size_bytes = 13180
+sha256 = "4cb82709094c8df06fa68fdc1bdc279c72b149241d5d3bce49761d3f6e960556"
+modem_build = "a900a-QPR_261007-261007-M-165371442026.1007.1215202.2532.00.0"
+target_tags = [ "115_NA_NA" ]
+section_count = 2
+combo_hash_entries = 1065
+lid_ids = [ "0xe068" ]
+
+[[files]]
+filename = "MTK_NWOTA_SBPID_116.mcfnwota"
+ota_type = "NW-OTA"
+size_bytes = 13180
+sha256 = "b54fa94c3ec85e39a4d067406872ce9c84e109ec19707a2ab4b9c3e9437b3136"
+modem_build = "a900a-QPR_261007-261007-M-165371442026.1007.1215202.2532.00.0"
+target_tags = [ "116_NA_NA" ]
+section_count = 2
+combo_hash_entries = 1065
+lid_ids = [ "0xe068" ]
+
+[[files]]
+filename = "MTK_NWOTA_SBPID_12.mcfnwota"
+ota_type = "NW-OTA"
+size_bytes = 23432
+sha256 = "e733ab75dfafc254323e34bae9d0003b4f5f6262c8d6d5c1c2406f50a087676e"
+modem_build = "a900a-QPR_261007-261007-M-165371442026.1007.1215202.2532.00.0"
+target_tags = [ "12_NA_NA" ]
+section_count = 2
+combo_hash_entries = 0
+lid_ids = [ "0xe06e" ]
+
+[[files]]
+filename = "MTK_NWOTA_SBPID_121.mcfnwota"
+ota_type = "NW-OTA"
+size_bytes = 4624
+sha256 = "6640912ea9995e140360d29cd623f271232e6dd7ed830bd2f030b6fb1da75b2f"
+modem_build = "a900a-QPR_261007-261007-M-165371442026.1007.1215202.2532.00.0"
+target_tags = [ "121_NA_NA" ]
+section_count = 2
+combo_hash_entries = 0
+lid_ids = [ "0xe06d" ]
+
+[[files]]
+filename = "MTK_NWOTA_SBPID_122.mcfnwota"
+ota_type = "NW-OTA"
+size_bytes = 13180
+sha256 = "e4340e3cbe71eed16a4a3d2989aae39c6625ea452651759f9314221372512367"
+modem_build = "a900a-QPR_261007-261007-M-165371442026.1007.1215202.2532.00.0"
+target_tags = [ "122_NA_NA" ]
+section_count = 2
+combo_hash_entries = 1065
+lid_ids = [ "0xe068" ]
+
+[[files]]
+filename = "MTK_NWOTA_SBPID_126.mcfnwota"
+ota_type = "NW-OTA"
+size_bytes = 37212
+sha256 = "05fa8b4ebac6bcd8b15e5b46d5b435da1c51a4b3524974a6ecde6816e6770705"
+modem_build = "a900a-QPR_261007-261007-M-165371442026.1007.1215202.2532.00.0"
+target_tags = [ "126_NA_NA" ]
+section_count = 3
+combo_hash_entries = 2562
+lid_ids = [ "0xe068" ]
+
+[[files]]
+filename = "MTK_NWOTA_SBPID_129.mcfnwota"
+ota_type = "NW-OTA"
+size_bytes = 4196
+sha256 = "3c2279858ee1c0c9e055f8fdadcc81e93d78d645afbc8133a2dddd40a55e09ee"
+modem_build = "a900a-QPR_261007-261007-M-165371442026.1007.1215202.2532.00.0"
+target_tags = [ "129_NA_NA" ]
+section_count = 2
+combo_hash_entries = 0
+lid_ids = [ "0xe06e" ]
+
+[[files]]
+filename = "MTK_NWOTA_SBPID_130.mcfnwota"
+ota_type = "NW-OTA"
+size_bytes = 13468
+sha256 = "26e2b0b88d0d0964276d88c513d6d9b58f2b666e64c7ebb5d608374d054c3c0b"
+modem_build = "a900a-QPR_261007-261007-M-165371442026.1007.1215202.2532.00.0"
+target_tags = [ "130_NA_NA" ]
+section_count = 2
+combo_hash_entries = 1081
+lid_ids = [ "0xe068" ]
+
+[[files]]
+filename = "MTK_NWOTA_SBPID_132.mcfnwota"
+ota_type = "NW-OTA"
+size_bytes = 1348
+sha256 = "f8f3ee27b3a9b294242efdbd4ea5d2a2defd8269acf2e3334ccead6b109bdb7d"
+modem_build = "a900a-QPR_261007-261007-M-165371442026.1007.1215202.2532.00.0"
+target_tags = [ "132_NA_NA" ]
+section_count = 2
+combo_hash_entries = 99
+lid_ids = [ "0xe068" ]
+
+[[files]]
+filename = "MTK_NWOTA_SBPID_137.mcfnwota"
+ota_type = "NW-OTA"
+size_bytes = 37212
+sha256 = "22f201b5e6ccf1c82031e94feaaa07a7f0b42d69584644b4d3ff5826be92c0d2"
+modem_build = "a900a-QPR_261007-261007-M-165371442026.1007.1215202.2532.00.0"
+target_tags = [ "137_NA_NA" ]
+section_count = 3
+combo_hash_entries = 2562
+lid_ids = [ "0xe068" ]
+
+[[files]]
+filename = "MTK_NWOTA_SBPID_139.mcfnwota"
+ota_type = "NW-OTA"
+size_bytes = 37212
+sha256 = "f61eb82434ae0944f47b461a19bac63305678fe03bdbe22e1eaca3a01f5b5f0b"
+modem_build = "a900a-QPR_261007-261007-M-165371442026.1007.1215202.2532.00.0"
+target_tags = [ "139_NA_NA" ]
+section_count = 3
+combo_hash_entries = 2562
+lid_ids = [ "0xe068" ]
+
+[[files]]
+filename = "MTK_NWOTA_SBPID_145.mcfnwota"
+ota_type = "NW-OTA"
+size_bytes = 17944
+sha256 = "d9bdd6f3ef0f2a4a4b82b60edde6004d7d7fb1647690f73466ab245db39e1534"
+modem_build = "a900a-QPR_261007-261007-M-165371442026.1007.1215202.2532.00.0"
+target_tags = [ "145_NA_NA" ]
+section_count = 2
+combo_hash_entries = 1358
+lid_ids = [ "0xe068" ]
+
+[[files]]
+filename = "MTK_NWOTA_SBPID_147.mcfnwota"
+ota_type = "NW-OTA"
+size_bytes = 7948
+sha256 = "203ba14bbeae358cf0688b7c16bd43a5c9b8634bc7db4c19af578cd148d3810b"
+modem_build = "a900a-QPR_261007-261007-M-165371442026.1007.1215202.2532.00.0"
+target_tags = [ "147_NA_NA" ]
+section_count = 2
+combo_hash_entries = 651
+lid_ids = [ "0xe068" ]
+
+[[files]]
+filename = "MTK_NWOTA_SBPID_15.mcfnwota"
+ota_type = "NW-OTA"
+size_bytes = 82516
+sha256 = "8a4a65656aa37380ee4dacf72f9cd14dd2e19578885558512a8eb11993da75e7"
+modem_build = "a900a-QPR_261007-261007-M-165371442026.1007.1215202.2532.00.0"
+target_tags = [ "15_NA_NA", "15_214_05", "15_214_07" ]
+section_count = 4
+combo_hash_entries = 5809
+lid_ids = [ "0xe068" ]
+
+[[files]]
+filename = "MTK_NWOTA_SBPID_151.mcfnwota"
+ota_type = "NW-OTA"
+size_bytes = 2236
+sha256 = "1040a3b3ab80a8f5afe074c774b169c69a49653572582d6e303e465360bb2046"
+modem_build = "a900a-QPR_261007-261007-M-165371442026.1007.1215202.2532.00.0"
+target_tags = [ "151_NA_NA" ]
+section_count = 2
+combo_hash_entries = 172
+lid_ids = [ "0xe068" ]
+
+[[files]]
+filename = "MTK_NWOTA_SBPID_152.mcfnwota"
+ota_type = "NW-OTA"
+size_bytes = 11392
+sha256 = "a87b4b3282e1c333f62dfa5290606dd0b2c3edaf736201b95387ba0a972b54ac"
+modem_build = "a900a-QPR_261007-261007-M-165371442026.1007.1215202.2532.00.0"
+target_tags = [ "152_NA_NA" ]
+section_count = 2
+combo_hash_entries = 935
+lid_ids = [ "0xe068" ]
+
+[[files]]
+filename = "MTK_NWOTA_SBPID_153.mcfnwota"
+ota_type = "NW-OTA"
+size_bytes = 9220
+sha256 = "a2a1dec41acfe57e7aa1b7538ca8f56a0a241586513eecb7c7327ceee39b786b"
+modem_build = "a900a-QPR_261007-261007-M-165371442026.1007.1215202.2532.00.0"
+target_tags = [ "153_NA_NA" ]
+section_count = 2
+combo_hash_entries = 754
+lid_ids = [ "0xe068" ]
+
+[[files]]
+filename = "MTK_NWOTA_SBPID_154.mcfnwota"
+ota_type = "NW-OTA"
+size_bytes = 37212
+sha256 = "8acba5594a529a43a3ad55e7c1b9c3375f819166dd005adfe43cd1fab3cf85ce"
+modem_build = "a900a-QPR_261007-261007-M-165371442026.1007.1215202.2532.00.0"
+target_tags = [ "154_NA_NA" ]
+section_count = 3
+combo_hash_entries = 2562
+lid_ids = [ "0xe068" ]
+
+[[files]]
+filename = "MTK_NWOTA_SBPID_156.mcfnwota"
+ota_type = "NW-OTA"
+size_bytes = 37212
+sha256 = "d7084d93ce25d4db7d59a7a2af907708a5f4cf9d26ee8e91ae2d5e2ab30db1f7"
+modem_build = "a900a-QPR_261007-261007-M-165371442026.1007.1215202.2532.00.0"
+target_tags = [ "156_NA_NA" ]
+section_count = 3
+combo_hash_entries = 2562
+lid_ids = [ "0xe068" ]
+
+[[files]]
+filename = "MTK_NWOTA_SBPID_157.mcfnwota"
+ota_type = "NW-OTA"
+size_bytes = 3588
+sha256 = "21c698ce6e02e44a526246f1dcfb10a88c40b2660045619ad9c4e971d652a257"
+modem_build = "a900a-QPR_261007-261007-M-165371442026.1007.1215202.2532.00.0"
+target_tags = [ "157_NA_NA" ]
+section_count = 2
+combo_hash_entries = 281
+lid_ids = [ "0xe068" ]
+
+[[files]]
+filename = "MTK_NWOTA_SBPID_158.mcfnwota"
+ota_type = "NW-OTA"
+size_bytes = 37212
+sha256 = "797b6ac657f0cbd2d738c905909feb16cbfb94cc527a5d679e74c2ca9905db11"
+modem_build = "a900a-QPR_261007-261007-M-165371442026.1007.1215202.2532.00.0"
+target_tags = [ "158_NA_NA" ]
+section_count = 3
+combo_hash_entries = 2562
+lid_ids = [ "0xe068" ]
+
+[[files]]
+filename = "MTK_NWOTA_SBPID_159.mcfnwota"
+ota_type = "NW-OTA"
+size_bytes = 37212
+sha256 = "153c7e1342c7e4e6cf09ff142e7cfbf6d559880e19afc7e6c2c896eccc833c27"
+modem_build = "a900a-QPR_261007-261007-M-165371442026.1007.1215202.2532.00.0"
+target_tags = [ "159_NA_NA" ]
+section_count = 3
+combo_hash_entries = 2562
+lid_ids = [ "0xe068" ]
+
+[[files]]
+filename = "MTK_NWOTA_SBPID_16.mcfnwota"
+ota_type = "NW-OTA"
+size_bytes = 6252
+sha256 = "d00039d69af031838602351c5415e6ba8aa9a8c9a9ee30dd21621ea9a122ad22"
+modem_build = "a900a-QPR_261007-261007-M-165371442026.1007.1215202.2532.00.0"
+target_tags = [ "16_NA_NA" ]
+section_count = 2
+combo_hash_entries = 507
+lid_ids = [ "0xe068" ]
+
+[[files]]
+filename = "MTK_NWOTA_SBPID_162.mcfnwota"
+ota_type = "NW-OTA"
+size_bytes = 4432
+sha256 = "ecefa6e47d99bc660ce16e748e1a671515a18a3ea4f30eb23eaca8afbe3ff54e"
+modem_build = "a900a-QPR_261007-261007-M-165371442026.1007.1215202.2532.00.0"
+target_tags = [ "162_NA_NA" ]
+section_count = 2
+combo_hash_entries = 355
+lid_ids = [ "0xe068" ]
+
+[[files]]
+filename = "MTK_NWOTA_SBPID_17.mcfnwota"
+ota_type = "NW-OTA"
+size_bytes = 9372
+sha256 = "eb212305bd3cf72b0b38edc90d1c955cecfd7a706c135343407aa10b9da3ee06"
+modem_build = "a900a-QPR_261007-261007-M-165371442026.1007.1215202.2532.00.0"
+target_tags = [ "17_NA_NA" ]
+section_count = 2
+combo_hash_entries = 0
+lid_ids = [ "0xe06d" ]
+
+[[files]]
+filename = "MTK_NWOTA_SBPID_175.mcfnwota"
+ota_type = "NW-OTA"
+size_bytes = 37212
+sha256 = "abab6e285ecd55f7f3314c36d9405f9e8cccfedbe57473573920cd955fe43d47"
+modem_build = "a900a-QPR_261007-261007-M-165371442026.1007.1215202.2532.00.0"
+target_tags = [ "175_NA_NA" ]
+section_count = 3
+combo_hash_entries = 2562
+lid_ids = [ "0xe068" ]
+
+[[files]]
+filename = "MTK_NWOTA_SBPID_176.mcfnwota"
+ota_type = "NW-OTA"
+size_bytes = 4972
+sha256 = "53d3fc439cd7a731fc6d8bd3bd8a1992fc33f04dbf35f9a7ab1a63a0b3733b57"
+modem_build = "a900a-QPR_261007-261007-M-165371442026.1007.1215202.2532.00.0"
+target_tags = [ "176_NA_NA" ]
+section_count = 2
+combo_hash_entries = 401
+lid_ids = [ "0xe068" ]
+
+[[files]]
+filename = "MTK_NWOTA_SBPID_18.mcfnwota"
+ota_type = "NW-OTA"
+size_bytes = 7944
+sha256 = "ea428b62c0d8bb1af7e4805211054490acc14f9dba3801293500e95e6ff115be"
+modem_build = "a900a-QPR_261007-261007-M-165371442026.1007.1215202.2532.00.0"
+target_tags = [ "18_NA_NA" ]
+section_count = 2
+combo_hash_entries = 651
+lid_ids = [ "0xe068" ]
+
+[[files]]
+filename = "MTK_NWOTA_SBPID_188.mcfnwota"
+ota_type = "NW-OTA"
+size_bytes = 37212
+sha256 = "b240ace86a103c2da987d4749e280bc4406879fcd7322e450a35c82085a7263d"
+modem_build = "a900a-QPR_261007-261007-M-165371442026.1007.1215202.2532.00.0"
+target_tags = [ "188_NA_NA" ]
+section_count = 3
+combo_hash_entries = 2562
+lid_ids = [ "0xe068" ]
+
+[[files]]
+filename = "MTK_NWOTA_SBPID_19.mcfnwota"
+ota_type = "NW-OTA"
+size_bytes = 9300
+sha256 = "63eefb264890b997ae33fec29fe305e069a8dd68785eba1a74079b28e3b23e6f"
+modem_build = "a900a-QPR_261007-261007-M-165371442026.1007.1215202.2532.00.0"
+target_tags = [ "19_NA_NA" ]
+section_count = 2
+combo_hash_entries = 761
+lid_ids = [ "0xe068" ]
+
+[[files]]
+filename = "MTK_NWOTA_SBPID_196.mcfnwota"
+ota_type = "NW-OTA"
+size_bytes = 17944
+sha256 = "341fe95fbe0c118e9cbb7f028e1477849a83026856d19d69a93a39911a7905e1"
+modem_build = "a900a-QPR_261007-261007-M-165371442026.1007.1215202.2532.00.0"
+target_tags = [ "196_NA_NA" ]
+section_count = 2
+combo_hash_entries = 1358
+lid_ids = [ "0xe068" ]
+
+[[files]]
+filename = "MTK_NWOTA_SBPID_20.mcfnwota"
+ota_type = "NW-OTA"
+size_bytes = 8700
+sha256 = "1bd14b78ae4755fea6a8a08b97d18cb60b054925ce0d71a1f4fdecbb77bad702"
+modem_build = "a900a-QPR_261007-261007-M-165371442026.1007.1215202.2532.00.0"
+target_tags = [ "20_NA_NA" ]
+section_count = 2
+combo_hash_entries = 711
+lid_ids = [ "0xe068" ]
+
+[[files]]
+filename = "MTK_NWOTA_SBPID_201.mcfnwota"
+ota_type = "NW-OTA"
+size_bytes = 37212
+sha256 = "e7b6392a3d888b7d0ecfadc64daef88ed627dd0266dd742595997dd1d16203fa"
+modem_build = "a900a-QPR_261007-261007-M-165371442026.1007.1215202.2532.00.0"
+target_tags = [ "201_NA_NA" ]
+section_count = 3
+combo_hash_entries = 2562
+lid_ids = [ "0xe068" ]
+
+[[files]]
+filename = "MTK_NWOTA_SBPID_202.mcfnwota"
+ota_type = "NW-OTA"
+size_bytes = 13180
+sha256 = "fbe0a11a5cf52e4ee73e38d6bb873f6aed2eec5469d523080456720c4e87cf09"
+modem_build = "a900a-QPR_261007-261007-M-165371442026.1007.1215202.2532.00.0"
+target_tags = [ "202_NA_NA" ]
+section_count = 2
+combo_hash_entries = 1065
+lid_ids = [ "0xe068" ]
+
+[[files]]
+filename = "MTK_NWOTA_SBPID_203.mcfnwota"
+ota_type = "NW-OTA"
+size_bytes = 37212
+sha256 = "c935d7b0e161b9d0095c3db3f5ba14cf3cf35845e5f41f2d734714861742949e"
+modem_build = "a900a-QPR_261007-261007-M-165371442026.1007.1215202.2532.00.0"
+target_tags = [ "203_NA_NA" ]
+section_count = 3
+combo_hash_entries = 2562
+lid_ids = [ "0xe068" ]
+
+[[files]]
+filename = "MTK_NWOTA_SBPID_204.mcfnwota"
+ota_type = "NW-OTA"
+size_bytes = 13932
+sha256 = "ea49e3a68ccea1a4ccd1f0fa09f917eaec5f3eca67a93a74dd2ea107a394cf11"
+modem_build = "a900a-QPR_261007-261007-M-165371442026.1007.1215202.2532.00.0"
+target_tags = [ "204_NA_NA" ]
+section_count = 2
+combo_hash_entries = 1111
+lid_ids = [ "0xe068" ]
+
+[[files]]
+filename = "MTK_NWOTA_SBPID_21.mcfnwota"
+ota_type = "NW-OTA"
+size_bytes = 2448
+sha256 = "d28a8858df66611b59d0ef51299a0f3e31b105d6cb5630a4e27b387220ac5b2e"
+modem_build = "a900a-QPR_261007-261007-M-165371442026.1007.1215202.2532.00.0"
+target_tags = [ "21_NA_NA" ]
+section_count = 2
+combo_hash_entries = 0
+lid_ids = [ "0xe06e" ]
+
+[[files]]
+filename = "MTK_NWOTA_SBPID_210.mcfnwota"
+ota_type = "NW-OTA"
+size_bytes = 7948
+sha256 = "545745e70b7c78e2ddf2f1ed1a47573a5d548a8946bd1bc0734f98ae934300ee"
+modem_build = "a900a-QPR_261007-261007-M-165371442026.1007.1215202.2532.00.0"
+target_tags = [ "210_NA_NA" ]
+section_count = 2
+combo_hash_entries = 651
+lid_ids = [ "0xe068" ]
+
+[[files]]
+filename = "MTK_NWOTA_SBPID_218.mcfnwota"
+ota_type = "NW-OTA"
+size_bytes = 436
+sha256 = "c11d922d9eb8aef891d5aa4e905412e6a39b95bcfb4d142cdd840896020a6da4"
+modem_build = "a900a-QPR_261007-261007-M-165371442026.1007.1215202.2532.00.0"
+target_tags = [ "218_NA_NA" ]
+section_count = 2
+combo_hash_entries = 0
+lid_ids = [ "0xe06d" ]
+
+[[files]]
+filename = "MTK_NWOTA_SBPID_221.mcfnwota"
+ota_type = "NW-OTA"
+size_bytes = 2236
+sha256 = "daf0a91e3d8ecbe26df6fb9f8a593a0cae62e53cb0b6e9f0143dacf9456c9013"
+modem_build = "a900a-QPR_261007-261007-M-165371442026.1007.1215202.2532.00.0"
+target_tags = [ "221_NA_NA" ]
+section_count = 2
+combo_hash_entries = 172
+lid_ids = [ "0xe068" ]
+
+[[files]]
+filename = "MTK_NWOTA_SBPID_227.mcfnwota"
+ota_type = "NW-OTA"
+size_bytes = 13468
+sha256 = "ec5af33ca54d934c2ad599522d4f3d24781e2d0f77d7869186df9eada8c19a2f"
+modem_build = "a900a-QPR_261007-261007-M-165371442026.1007.1215202.2532.00.0"
+target_tags = [ "227_NA_NA" ]
+section_count = 2
+combo_hash_entries = 1081
+lid_ids = [ "0xe068" ]
+
+[[files]]
+filename = "MTK_NWOTA_SBPID_236.mcfnwota"
+ota_type = "NW-OTA"
+size_bytes = 8704
+sha256 = "7ac4362438fee653fc266070fae33de1c79506e6e371702050034cc4c05d0aa5"
+modem_build = "a900a-QPR_261007-261007-M-165371442026.1007.1215202.2532.00.0"
+target_tags = [ "236_NA_NA" ]
+section_count = 2
+combo_hash_entries = 711
+lid_ids = [ "0xe068" ]
+
+[[files]]
+filename = "MTK_NWOTA_SBPID_237.mcfnwota"
+ota_type = "NW-OTA"
+size_bytes = 37212
+sha256 = "1459b9f8949b1d0405f2c4f1a07ffe7f427505ebecd0c7e622cc489c2f7ae946"
+modem_build = "a900a-QPR_261007-261007-M-165371442026.1007.1215202.2532.00.0"
+target_tags = [ "237_NA_NA" ]
+section_count = 3
+combo_hash_entries = 2562
+lid_ids = [ "0xe068" ]
+
+[[files]]
+filename = "MTK_NWOTA_SBPID_238.mcfnwota"
+ota_type = "NW-OTA"
+size_bytes = 4432
+sha256 = "2742007145813a709be86525b9a724ff234691a3dada66256e8c1a59f8bc4c2e"
+modem_build = "a900a-QPR_261007-261007-M-165371442026.1007.1215202.2532.00.0"
+target_tags = [ "238_NA_NA" ]
+section_count = 2
+combo_hash_entries = 355
+lid_ids = [ "0xe068" ]
+
+[[files]]
+filename = "MTK_NWOTA_SBPID_267.mcfnwota"
+ota_type = "NW-OTA"
+size_bytes = 39532
+sha256 = "c26a3b31316ba1fd07d2ba65336bae2dec68fae3d4e3e6006b9846e0829a76d6"
+modem_build = "a900a-QPR_261007-261007-M-165371442026.1007.1215202.2532.00.0"
+target_tags = [ "267_NA_NA" ]
+section_count = 3
+combo_hash_entries = 2707
+lid_ids = [ "0xe068" ]
+
+[[files]]
+filename = "MTK_NWOTA_SBPID_283.mcfnwota"
+ota_type = "NW-OTA"
+size_bytes = 37212
+sha256 = "3ece3d8456be272e145dffdbfb4abc36a8d7636734014a27bd0c2e9f6fc3f35a"
+modem_build = "a900a-QPR_261007-261007-M-165371442026.1007.1215202.2532.00.0"
+target_tags = [ "283_NA_NA" ]
+section_count = 3
+combo_hash_entries = 2562
+lid_ids = [ "0xe068" ]
+
+[[files]]
+filename = "MTK_NWOTA_SBPID_287.mcfnwota"
+ota_type = "NW-OTA"
+size_bytes = 37212
+sha256 = "8d65d2d243b9c2e0ed517aa5c55b47edd44412fc902b3d9822d9f9164cb15204"
+modem_build = "a900a-QPR_261007-261007-M-165371442026.1007.1215202.2532.00.0"
+target_tags = [ "287_NA_NA" ]
+section_count = 3
+combo_hash_entries = 2562
+lid_ids = [ "0xe068" ]
+
+[[files]]
+filename = "MTK_NWOTA_SBPID_293.mcfnwota"
+ota_type = "NW-OTA"
+size_bytes = 37212
+sha256 = "f0f14ab6745a97f8a0bf0d3200b55d94710e7c5b7c81b7bfac259133503c2e6d"
+modem_build = "a900a-QPR_261007-261007-M-165371442026.1007.1215202.2532.00.0"
+target_tags = [ "293_NA_NA" ]
+section_count = 3
+combo_hash_entries = 2562
+lid_ids = [ "0xe068" ]
+
+[[files]]
+filename = "MTK_NWOTA_SBPID_3.mcfnwota"
+ota_type = "NW-OTA"
+size_bytes = 21224
+sha256 = "ee7e0fdddf1da1a71fc6d54a8ba81d0773007eeabcb75e33bee0f942a5876c28"
+modem_build = "a900a-QPR_261007-261007-M-165371442026.1007.1215202.2532.00.0"
+target_tags = [ "3_NA_NA" ]
+section_count = 2
+combo_hash_entries = 1566
+lid_ids = [ "0xe068" ]
+
+[[files]]
+filename = "MTK_NWOTA_SBPID_303.mcfnwota"
+ota_type = "NW-OTA"
+size_bytes = 37212
+sha256 = "036f938d684b0c9b6f14e6e1ddf6340c6e5dc1328518076faa1266b5b519887c"
+modem_build = "a900a-QPR_261007-261007-M-165371442026.1007.1215202.2532.00.0"
+target_tags = [ "303_NA_NA" ]
+section_count = 3
+combo_hash_entries = 2562
+lid_ids = [ "0xe068" ]
+
+[[files]]
+filename = "MTK_NWOTA_SBPID_327.mcfnwota"
+ota_type = "NW-OTA"
+size_bytes = 4432
+sha256 = "662adefdb76c492ebfd8d14ce2859cb1293f511ca3de1d5bfe87a7ff49d023aa"
+modem_build = "a900a-QPR_261007-261007-M-165371442026.1007.1215202.2532.00.0"
+target_tags = [ "327_NA_NA" ]
+section_count = 2
+combo_hash_entries = 355
+lid_ids = [ "0xe068" ]
+
+[[files]]
+filename = "MTK_NWOTA_SBPID_333.mcfnwota"
+ota_type = "NW-OTA"
+size_bytes = 39532
+sha256 = "35131e1e8b0f10cbc757b4a91b0fd2b614fd268c538e712f2cbb9c61b7dd081b"
+modem_build = "a900a-QPR_261007-261007-M-165371442026.1007.1215202.2532.00.0"
+target_tags = [ "333_NA_NA" ]
+section_count = 3
+combo_hash_entries = 2707
+lid_ids = [ "0xe068" ]
+
+[[files]]
+filename = "MTK_NWOTA_SBPID_336.mcfnwota"
+ota_type = "NW-OTA"
+size_bytes = 13180
+sha256 = "b5d68ba1864f257b7287e45d480fdea65e34bb13c393ff8330a8d32a93df2a62"
+modem_build = "a900a-QPR_261007-261007-M-165371442026.1007.1215202.2532.00.0"
+target_tags = [ "336_NA_NA" ]
+section_count = 2
+combo_hash_entries = 1065
+lid_ids = [ "0xe068" ]
+
+[[files]]
+filename = "MTK_NWOTA_SBPID_363.mcfnwota"
+ota_type = "NW-OTA"
+size_bytes = 39532
+sha256 = "552232d6ba822fe7b55bc4826abe514041db283e5568854b8037b6fc91cd43ab"
+modem_build = "a900a-QPR_261007-261007-M-165371442026.1007.1215202.2532.00.0"
+target_tags = [ "363_NA_NA" ]
+section_count = 3
+combo_hash_entries = 2707
+lid_ids = [ "0xe068" ]
+
+[[files]]
+filename = "MTK_NWOTA_SBPID_422.mcfnwota"
+ota_type = "NW-OTA"
+size_bytes = 37212
+sha256 = "d3f5e215ef1634e99114bb78ccc2b99a1d80b030e865ac554fdfedbb02e23e0d"
+modem_build = "a900a-QPR_261007-261007-M-165371442026.1007.1215202.2532.00.0"
+target_tags = [ "422_NA_NA" ]
+section_count = 3
+combo_hash_entries = 2562
+lid_ids = [ "0xe068" ]
+
+[[files]]
+filename = "MTK_NWOTA_SBPID_446.mcfnwota"
+ota_type = "NW-OTA"
+size_bytes = 39532
+sha256 = "36ff6124ac172818cdab0451451eea2b628a4a6f02b6bb635fb5f0574e3a69fc"
+modem_build = "a900a-QPR_261007-261007-M-165371442026.1007.1215202.2532.00.0"
+target_tags = [ "446_NA_NA" ]
+section_count = 3
+combo_hash_entries = 2707
+lid_ids = [ "0xe068" ]
+
+[[files]]
+filename = "MTK_NWOTA_SBPID_452.mcfnwota"
+ota_type = "NW-OTA"
+size_bytes = 37212
+sha256 = "5d936650ec4fbbab9648bd38d46d3723b944da97f70da1b169b05792940b8115"
+modem_build = "a900a-QPR_261007-261007-M-165371442026.1007.1215202.2532.00.0"
+target_tags = [ "452_NA_NA" ]
+section_count = 3
+combo_hash_entries = 2562
+lid_ids = [ "0xe068" ]
+
+[[files]]
+filename = "MTK_NWOTA_SBPID_5.mcfnwota"
+ota_type = "NW-OTA"
+size_bytes = 102292
+sha256 = "a66cf8356d4866b126203504ac3c80d996f60f72fbb2dc3cc0cc438ccb444ac1"
+modem_build = "a900a-QPR_261007-261007-M-165371442026.1007.1215202.2532.00.0"
+target_tags = [ "5_NA_NA", "5_204_16", "5_204_20" ]
+section_count = 5
+combo_hash_entries = 7123
+lid_ids = [ "0xe068" ]
+
+[[files]]
+filename = "MTK_NWOTA_SBPID_50.mcfnwota"
+ota_type = "NW-OTA"
+size_bytes = 3900
+sha256 = "815fd4fd23d984d7c7ae79a1426c375c75dc6a959c5c48497b5c4bfd41af4aaf"
+modem_build = "a900a-QPR_261007-261007-M-165371442026.1007.1215202.2532.00.0"
+target_tags = [ "50_NA_NA" ]
+section_count = 2
+combo_hash_entries = 0
+lid_ids = [ "0xe06e" ]
+
+[[files]]
+filename = "MTK_NWOTA_SBPID_6.mcfnwota"
+ota_type = "NW-OTA"
+size_bytes = 98792
+sha256 = "f54a2d5229566debeb633be19ad7abed720bff799600ac165aa304cb2efb80ea"
+modem_build = "a900a-QPR_261007-261007-M-165371442026.1007.1215202.2532.00.0"
+target_tags = [ "6_NA_NA", "6_204_04", "6_268_01" ]
+section_count = 5
+combo_hash_entries = 7133
+lid_ids = [ "0xe068" ]
+
+[[files]]
+filename = "MTK_NWOTA_SBPID_7.mcfnwota"
+ota_type = "NW-OTA"
+size_bytes = 22012
+sha256 = "231e4d2063330efaa068cae9ba4b251573f90c21233ef1290bc6f917f0f0291d"
+modem_build = "a900a-QPR_261007-261007-M-165371442026.1007.1215202.2532.00.0"
+target_tags = [ "7_NA_NA" ]
+section_count = 2
+combo_hash_entries = 0
+lid_ids = [ "0xe06e" ]
+
+[[files]]
+filename = "MTK_NWOTA_SBPID_8.mcfnwota"
+ota_type = "NW-OTA"
+size_bytes = 8936
+sha256 = "0e45687e69eef57984425bbd2d5c36c90246d75a5e4c243d26c695012e034cad"
+modem_build = "a900a-QPR_261007-261007-M-165371442026.1007.1215202.2532.00.0"
+target_tags = [ "8_NA_NA" ]
+section_count = 2
+combo_hash_entries = 0
+lid_ids = [ "0xe06e" ]
+
+[[files]]
+filename = "MTK_OPOTA_ALOSIM_GID.mcfopota"
+ota_type = "OP-OTA"
+size_bytes = 256
+sha256 = "eaf2a1e823f700b5a2dcbbc2756f470bd1ec33d8d17a28010b1a8857a665b712"
+modem_build = "a900a-QPR_261007-261007-M-165371442026.1007.1215242.2532.00.0"
+target_tags = [ "10004_NA_NA" ]
+section_count = 2
+combo_hash_entries = 0
+lid_ids = [ "0x03c0" ]
+
+[[files]]
+filename = "MTK_OPOTA_ALOSIM_SPN.mcfopota"
+ota_type = "OP-OTA"
+size_bytes = 264
+sha256 = "29abb1ac58b4d0e1370febba289a725b2943b416b7b3c96e6c42df0e843c457c"
+modem_build = "a900a-QPR_261007-261007-M-165371442026.1007.1215242.2532.00.0"
+target_tags = [ "10004_NA_NA" ]
+section_count = 2
+combo_hash_entries = 0
+lid_ids = [ "0x03c0" ]
+
+[[files]]
+filename = "MTK_OPOTA_ATT_MX.mcfopota"
+ota_type = "OP-OTA"
+size_bytes = 1272
+sha256 = "f17d563c43265731d72a82a4473b94b21dc3a1163bc2bdeaf30a44132dcdb48e"
+modem_build = "a900a-QPR_261007-261007-M-165371442026.1007.1215242.2532.00.0"
+target_tags = [ "7_334_NA" ]
+section_count = 2
+combo_hash_entries = 0
+lid_ids = [ "0x0946" ]
+
+[[files]]
+filename = "MTK_OPOTA_DISH_US_PROJECT_SPECIFIC.mcfopota"
+ota_type = "OP-OTA"
+size_bytes = 136
+sha256 = "0e3cd153f015d8a8a9c3b77820f3d77923777a55ccc8ecb9657f18353533f67d"
+modem_build = "a900a-QPR_261007-261007-M-165371442026.1007.1215242.2532.00.0"
+target_tags = []
+section_count = 2
+combo_hash_entries = 0
+lid_ids = [ "0x0000" ]
+
+[[files]]
+filename = "MTK_OPOTA_GENERAL.mcfopota"
+ota_type = "OP-OTA"
+size_bytes = 6668
+sha256 = "3670a98be0b485bbec9bdd0fe05c31c4b50c0b30ca7c0d502366d602b3c227e0"
+modem_build = "a900a-QPR_261007-261007-M-165371442026.1007.1215202.2532.00.0"
+target_tags = [ "NA_NA_NA" ]
+section_count = 2
+combo_hash_entries = 0
+lid_ids = [ "0xee07" ]
+
+[[files]]
+filename = "MTK_OPOTA_GENERAL_001_01.mcfopota"
+ota_type = "OP-OTA"
+size_bytes = 1796
+sha256 = "4b3e611f32802758f765beadea263d4bee7cf33f895e51ff219dffd407993065"
+modem_build = "a900a-QPR_261007-261007-M-165371442026.1007.1215242.2532.00.0"
+target_tags = []
+section_count = 2
+combo_hash_entries = 0
+lid_ids = [ "0xee07" ]
+
+[[files]]
+filename = "MTK_OPOTA_GENERAL_334.mcfopota"
+ota_type = "OP-OTA"
+size_bytes = 216
+sha256 = "57bfe76496490e6dee9547566a58bf49531e7ebe3b3962c5ee7e400b5fe19b07"
+modem_build = "a900a-QPR_261007-261007-M-165371442026.1007.1215242.2532.00.0"
+target_tags = []
+section_count = 2
+combo_hash_entries = 0
+lid_ids = [ "0x03c0" ]
+
+[[files]]
+filename = "MTK_OPOTA_GENERAL_466.mcfopota"
+ota_type = "OP-OTA"
+size_bytes = 1008
+sha256 = "3e1e76b234dbe3bb1bb9c5cc04f2ce875b341fb12ab0b2b6e8e222a4efe9c9e0"
+modem_build = "a900a-QPR_261007-261007-M-165371442026.1007.1215242.2532.00.0"
+target_tags = []
+section_count = 2
+combo_hash_entries = 0
+lid_ids = [ "0x0946" ]
+
+[[files]]
+filename = "MTK_OPOTA_GENERAL_999.mcfopota"
+ota_type = "OP-OTA"
+size_bytes = 332
+sha256 = "74862f99d0b2882df8a48cc69a46c63c72d59615557fe22e743cc4025fd284ac"
+modem_build = "a900a-QPR_261007-261007-M-165371442026.1007.1215242.2532.00.0"
+target_tags = []
+section_count = 2
+combo_hash_entries = 0
+lid_ids = [ "0x03c1" ]
+
+[[files]]
+filename = "MTK_OPOTA_O2_DE.mcfopota"
+ota_type = "OP-OTA"
+size_bytes = 1264
+sha256 = "1a4050ff22a0dbd075e5a075761255925fdb2bf887354e1698c3262b1280a591"
+modem_build = "a900a-QPR_261007-261007-M-165371442026.1007.1215242.2532.00.0"
+target_tags = [ "15_262_NA" ]
+section_count = 2
+combo_hash_entries = 0
+lid_ids = [ "0x0946" ]
+
+[[files]]
+filename = "MTK_OPOTA_O2_GB.mcfopota"
+ota_type = "OP-OTA"
+size_bytes = 216
+sha256 = "8a0d22facc5129cd60f81a104c49d2f549d31cd4091d6a4afc8522a097193933"
+modem_build = "a900a-QPR_261007-261007-M-165371442026.1007.1215242.2532.00.0"
+target_tags = [ "15_234_NA" ]
+section_count = 2
+combo_hash_entries = 0
+lid_ids = [ "0x03c0" ]
+
+[[files]]
+filename = "MTK_OPOTA_ORANGE_FR.mcfopota"
+ota_type = "OP-OTA"
+size_bytes = 376
+sha256 = "d296e707e284912a6ee5c9b9e388875bf9137a5a9f9c2a45df6ca80f7723621b"
+modem_build = "a900a-QPR_261007-261007-M-165371442026.1007.1215242.2532.00.0"
+target_tags = [ "3_208_NA" ]
+section_count = 2
+combo_hash_entries = 0
+lid_ids = [ "0x0542" ]
+
+[[files]]
+filename = "MTK_OPOTA_SBPID_10001.mcfopota"
+ota_type = "OP-OTA"
+size_bytes = 1716
+sha256 = "fd45161c4c9fb6274635434db323f1ff20ef0135a4ba87693b55b70fd719b54e"
+modem_build = "a900a-QPR_261007-261007-M-165371442026.1007.1215202.2532.00.0"
+target_tags = [ "10001_NA_NA" ]
+section_count = 2
+combo_hash_entries = 0
+lid_ids = [ "0xee07" ]
+
+[[files]]
+filename = "MTK_OPOTA_SBPID_10002.mcfopota"
+ota_type = "OP-OTA"
+size_bytes = 1752
+sha256 = "01071ea17607cfd70bfde6cd446c16d8e1e710cf84a0c9f3e00d0e0b8ec4a9bb"
+modem_build = "a900a-QPR_261007-261007-M-165371442026.1007.1215202.2532.00.0"
+target_tags = [ "10002_NA_NA" ]
+section_count = 2
+combo_hash_entries = 0
+lid_ids = [ "0xee07" ]
+
+[[files]]
+filename = "MTK_OPOTA_SBPID_10003.mcfopota"
+ota_type = "OP-OTA"
+size_bytes = 340
+sha256 = "110a137d4e5b4ea1395ebf500956c4a95eed63261a69df9f3de026c07abe80e7"
+modem_build = "a900a-QPR_261007-261007-M-165371442026.1007.1215202.2532.00.0"
+target_tags = [ "10003_NA_NA" ]
+section_count = 2
+combo_hash_entries = 0
+lid_ids = [ "0x0946" ]
+
+[[files]]
+filename = "MTK_OPOTA_SBPID_10004.mcfopota"
+ota_type = "OP-OTA"
+size_bytes = 368
+sha256 = "63b462da11a514e2c9a3bb487f0b1c176c4098bd543c69b6e5617ff6ee27574f"
+modem_build = "a900a-QPR_261007-261007-M-165371442026.1007.1215202.2532.00.0"
+target_tags = [ "10004_NA_NA" ]
+section_count = 2
+combo_hash_entries = 0
+lid_ids = [ "0x03c0" ]
+
+[[files]]
+filename = "MTK_OPOTA_SBPID_10005.mcfopota"
+ota_type = "OP-OTA"
+size_bytes = 296
+sha256 = "bb8ec9628d7ba3acd8189df801fd0e86904331e3abc2882d54f94f5740921e09"
+modem_build = "a900a-QPR_261007-261007-M-165371442026.1007.1215202.2532.00.0"
+target_tags = [ "10005_NA_NA" ]
+section_count = 2
+combo_hash_entries = 0
+lid_ids = [ "0x03c1" ]
+
+[[files]]
+filename = "MTK_OPOTA_SBPID_103.mcfopota"
+ota_type = "OP-OTA"
+size_bytes = 360
+sha256 = "86a50bf5f56d4b0681c4a94d60756b6d2e4cdce5a1e3357cc0f5e8b57c75803d"
+modem_build = "a900a-QPR_261007-261007-M-165371442026.1007.1215202.2532.00.0"
+target_tags = [ "103_NA_NA" ]
+section_count = 2
+combo_hash_entries = 0
+lid_ids = [ "0x03c0" ]
+
+[[files]]
+filename = "MTK_OPOTA_SBPID_104.mcfopota"
+ota_type = "OP-OTA"
+size_bytes = 180
+sha256 = "86a7a1c5667dccc4ff1e45e1e0900f4480750831230f2821d691af17cfc0b46e"
+modem_build = "a900a-QPR_261007-261007-M-165371442026.1007.1215202.2532.00.0"
+target_tags = [ "104_NA_NA" ]
+section_count = 2
+combo_hash_entries = 0
+lid_ids = [ "0x03c0" ]
+
+[[files]]
+filename = "MTK_OPOTA_SBPID_107.mcfopota"
+ota_type = "OP-OTA"
+size_bytes = 452
+sha256 = "35d1f062ab1428f2753d88fc909cd4a15c2e43c07379503e4d43ac6f4f7ce8d8"
+modem_build = "a900a-QPR_261007-261007-M-165371442026.1007.1215202.2532.00.0"
+target_tags = [ "107_NA_NA" ]
+section_count = 2
+combo_hash_entries = 0
+lid_ids = [ "0xee07" ]
+
+[[files]]
+filename = "MTK_OPOTA_SBPID_11.mcfopota"
+ota_type = "OP-OTA"
+size_bytes = 2696
+sha256 = "22b41d00fc3ed186133857e5c1663e0eebd13f73e7586dfe94a370078e6038d2"
+modem_build = "a900a-QPR_261007-261007-M-165371442026.1007.1215202.2532.00.0"
+target_tags = [ "11_NA_NA" ]
+section_count = 2
+combo_hash_entries = 0
+lid_ids = [ "0xee07" ]
+
+[[files]]
+filename = "MTK_OPOTA_SBPID_111.mcfopota"
+ota_type = "OP-OTA"
+size_bytes = 1008
+sha256 = "949fd3577d0ebda383d7c97dfc1d35b1e5a2623695200eee038973b6c2f0b077"
+modem_build = "a900a-QPR_261007-261007-M-165371442026.1007.1215202.2532.00.0"
+target_tags = [ "111_NA_NA" ]
+section_count = 2
+combo_hash_entries = 0
+lid_ids = [ "0x0946" ]
+
+[[files]]
+filename = "MTK_OPOTA_SBPID_112.mcfopota"
+ota_type = "OP-OTA"
+size_bytes = 1008
+sha256 = "f382b9cac5c30dd4ff2fcbc9cb847c5ca71cc741e035726eae67fada0ec0fbcb"
+modem_build = "a900a-QPR_261007-261007-M-165371442026.1007.1215202.2532.00.0"
+target_tags = [ "112_NA_NA" ]
+section_count = 2
+combo_hash_entries = 0
+lid_ids = [ "0x0946" ]
+
+[[files]]
+filename = "MTK_OPOTA_SBPID_12.mcfopota"
+ota_type = "OP-OTA"
+size_bytes = 840
+sha256 = "b76ef43d36bb9476b57d1bdc9ffa356fc289d16954939d40d67256d92fb5c4d5"
+modem_build = "a900a-QPR_261007-261007-M-165371442026.1007.1215202.2532.00.0"
+target_tags = [ "12_NA_NA" ]
+section_count = 2
+combo_hash_entries = 0
+lid_ids = [ "0xee07" ]
+
+[[files]]
+filename = "MTK_OPOTA_SBPID_121.mcfopota"
+ota_type = "OP-OTA"
+size_bytes = 324
+sha256 = "37e3438dfad029bd75c0db0c5b0322be03e8ebb3223583be5de453cf886b0a60"
+modem_build = "a900a-QPR_261007-261007-M-165371442026.1007.1215202.2532.00.0"
+target_tags = [ "121_NA_NA" ]
+section_count = 2
+combo_hash_entries = 0
+lid_ids = [ "0x03c0" ]
+
+[[files]]
+filename = "MTK_OPOTA_SBPID_128.mcfopota"
+ota_type = "OP-OTA"
+size_bytes = 216
+sha256 = "b2ecc4c29751b4003a2ed19328c293f8ff27fb25774160ff50e262cbce3e350e"
+modem_build = "a900a-QPR_261007-261007-M-165371442026.1007.1215202.2532.00.0"
+target_tags = [ "128_NA_NA" ]
+section_count = 2
+combo_hash_entries = 0
+lid_ids = [ "0xee07" ]
+
+[[files]]
+filename = "MTK_OPOTA_SBPID_129.mcfopota"
+ota_type = "OP-OTA"
+size_bytes = 800
+sha256 = "a1dcbe1ea1ff6c19b510539442340631471091dd98f9759a1fbcdebd495c4e7d"
+modem_build = "a900a-QPR_261007-261007-M-165371442026.1007.1215202.2532.00.0"
+target_tags = [ "129_NA_NA" ]
+section_count = 2
+combo_hash_entries = 0
+lid_ids = [ "0xee07" ]
+
+[[files]]
+filename = "MTK_OPOTA_SBPID_134.mcfopota"
+ota_type = "OP-OTA"
+size_bytes = 224
+sha256 = "19934822c53be6b197331d9cf9c2a265f71bb74254a354cdc5f65041c7949e74"
+modem_build = "a900a-QPR_261007-261007-M-165371442026.1007.1215202.2532.00.0"
+target_tags = [ "134_244_NA" ]
+section_count = 2
+combo_hash_entries = 0
+lid_ids = [ "0x0542" ]
+
+[[files]]
+filename = "MTK_OPOTA_SBPID_137.mcfopota"
+ota_type = "OP-OTA"
+size_bytes = 216
+sha256 = "78686508b0076068e3f7f646b889cccc40a8ac9ba83d2c8e3be308eba895bb0c"
+modem_build = "a900a-QPR_261007-261007-M-165371442026.1007.1215202.2532.00.0"
+target_tags = [ "137_240_NA" ]
+section_count = 2
+combo_hash_entries = 0
+lid_ids = [ "0xee07" ]
+
+[[files]]
+filename = "MTK_OPOTA_SBPID_139.mcfopota"
+ota_type = "OP-OTA"
+size_bytes = 728
+sha256 = "46488326bc41fb89b38c561c8d5800154507568f0e4b594f255001a52e5eaaa1"
+modem_build = "a900a-QPR_261007-261007-M-165371442026.1007.1215202.2532.00.0"
+target_tags = [ "139_NA_NA" ]
+section_count = 2
+combo_hash_entries = 0
+lid_ids = [ "0xee07" ]
+
+[[files]]
+filename = "MTK_OPOTA_SBPID_145.mcfopota"
+ota_type = "OP-OTA"
+size_bytes = 260
+sha256 = "00603f107e93e17a1af912758a6d4feecf63e3f106ab0d5a05557c7d976a7144"
+modem_build = "a900a-QPR_261007-261007-M-165371442026.1007.1215202.2532.00.0"
+target_tags = [ "145_NA_NA" ]
+section_count = 2
+combo_hash_entries = 0
+lid_ids = [ "0x0983" ]
+
+[[files]]
+filename = "MTK_OPOTA_SBPID_147.mcfopota"
+ota_type = "OP-OTA"
+size_bytes = 1404
+sha256 = "07f4507235f130cf8f7d73c19b5b7d6b5c57e838d0cd76e37998b729fb76341a"
+modem_build = "a900a-QPR_261007-261007-M-165371442026.1007.1215202.2532.00.0"
+target_tags = [ "147_NA_NA" ]
+section_count = 2
+combo_hash_entries = 0
+lid_ids = [ "0x0946" ]
+
+[[files]]
+filename = "MTK_OPOTA_SBPID_15.mcfopota"
+ota_type = "OP-OTA"
+size_bytes = 1332
+sha256 = "7b8b96bcf6ef4d0554a3975465030c6ef5a36265db3b735eeb54200c60900a8a"
+modem_build = "a900a-QPR_261007-261007-M-165371442026.1007.1215202.2532.00.0"
+target_tags = [ "15_234_NA" ]
+section_count = 2
+combo_hash_entries = 0
+lid_ids = [ "0x0946" ]
+
+[[files]]
+filename = "MTK_OPOTA_SBPID_151.mcfopota"
+ota_type = "OP-OTA"
+size_bytes = 252
+sha256 = "a4808ebe9edfcd8396a89b197f1ad93b36264e4727f8030daa11e8f1e7f518b8"
+modem_build = "a900a-QPR_261007-261007-M-165371442026.1007.1215202.2532.00.0"
+target_tags = [ "151_NA_NA" ]
+section_count = 2
+combo_hash_entries = 0
+lid_ids = [ "0x03c0" ]
+
+[[files]]
+filename = "MTK_OPOTA_SBPID_154.mcfopota"
+ota_type = "OP-OTA"
+size_bytes = 440
+sha256 = "7d625bf5e96d3720231759ea2b80533ee483f2371d1e023b3c27e7765f5d7f7d"
+modem_build = "a900a-QPR_261007-261007-M-165371442026.1007.1215202.2532.00.0"
+target_tags = [ "154_NA_NA" ]
+section_count = 2
+combo_hash_entries = 0
+lid_ids = [ "0x0480" ]
+
+[[files]]
+filename = "MTK_OPOTA_SBPID_156.mcfopota"
+ota_type = "OP-OTA"
+size_bytes = 328
+sha256 = "86454f1ec30224adce5b7c48a1d377f439f274249c6543531a835c4bb26109ce"
+modem_build = "a900a-QPR_261007-261007-M-165371442026.1007.1215202.2532.00.0"
+target_tags = [ "156_242_01" ]
+section_count = 2
+combo_hash_entries = 0
+lid_ids = [ "0x03c1" ]
+
+[[files]]
+filename = "MTK_OPOTA_SBPID_157.mcfopota"
+ota_type = "OP-OTA"
+size_bytes = 252
+sha256 = "1148403c761e08f04c9b938a54c96f83c9502ec7c62a26b950c014ea32d88e53"
+modem_build = "a900a-QPR_261007-261007-M-165371442026.1007.1215202.2532.00.0"
+target_tags = [ "157_NA_NA" ]
+section_count = 2
+combo_hash_entries = 0
+lid_ids = [ "0x03c0" ]
+
+[[files]]
+filename = "MTK_OPOTA_SBPID_16.mcfopota"
+ota_type = "OP-OTA"
+size_bytes = 864
+sha256 = "dbe00b1979adf4892ea46ea83da356d47cb065528ca6b5bd3e3f8f66b902e206"
+modem_build = "a900a-QPR_261007-261007-M-165371442026.1007.1215202.2532.00.0"
+target_tags = [ "16_NA_NA" ]
+section_count = 2
+combo_hash_entries = 0
+lid_ids = [ "0xee07" ]
+
+[[files]]
+filename = "MTK_OPOTA_SBPID_162.mcfopota"
+ota_type = "OP-OTA"
+size_bytes = 180
+sha256 = "2cae09021653f86bfbb1cef9ad2acba58c367fc073fe4b895ec64c720267eed8"
+modem_build = "a900a-QPR_261007-261007-M-165371442026.1007.1215202.2532.00.0"
+target_tags = [ "162_NA_NA" ]
+section_count = 2
+combo_hash_entries = 0
+lid_ids = [ "0x03c0" ]
+
+[[files]]
+filename = "MTK_OPOTA_SBPID_165.mcfopota"
+ota_type = "OP-OTA"
+size_bytes = 136
+sha256 = "f53419fafcd070856d958430b2b71a507b720ce07c01c2843ccb1adb929073b6"
+modem_build = "a900a-QPR_261007-261007-M-165371442026.1007.1215202.2532.00.0"
+target_tags = []
+section_count = 2
+combo_hash_entries = 0
+lid_ids = [ "0x0000" ]
+
+[[files]]
+filename = "MTK_OPOTA_SBPID_17.mcfopota"
+ota_type = "OP-OTA"
+size_bytes = 888
+sha256 = "55edd0bf74f8c5b6315e8ec8f5b78aceff500bdf4a6aee90788883197c0d4d2a"
+modem_build = "a900a-QPR_261007-261007-M-165371442026.1007.1215202.2532.00.0"
+target_tags = [ "17_NA_NA" ]
+section_count = 2
+combo_hash_entries = 0
+lid_ids = [ "0xee07" ]
+
+[[files]]
+filename = "MTK_OPOTA_SBPID_175.mcfopota"
+ota_type = "OP-OTA"
+size_bytes = 216
+sha256 = "1452ad2c58949a01f5e752fb3594e1f22dbbb12913024eedeff43774db00a10d"
+modem_build = "a900a-QPR_261007-261007-M-165371442026.1007.1215202.2532.00.0"
+target_tags = [ "175_NA_NA" ]
+section_count = 2
+combo_hash_entries = 0
+lid_ids = [ "0x03c0" ]
+
+[[files]]
+filename = "MTK_OPOTA_SBPID_18.mcfopota"
+ota_type = "OP-OTA"
+size_bytes = 1304
+sha256 = "238fc531e5d7c00762f913d77897114a3c6d90dabcbeb4c76d5dfba22260bbfd"
+modem_build = "a900a-QPR_261007-261007-M-165371442026.1007.1215202.2532.00.0"
+target_tags = [ "18_NA_NA" ]
+section_count = 2
+combo_hash_entries = 0
+lid_ids = [ "0x0946" ]
+
+[[files]]
+filename = "MTK_OPOTA_SBPID_182.mcfopota"
+ota_type = "OP-OTA"
+size_bytes = 252
+sha256 = "b0281feb52187b8d641fcd7481cd7b01591cc4d9e051a4c3f8d4b70f7e41d209"
+modem_build = "a900a-QPR_261007-261007-M-165371442026.1007.1215202.2532.00.0"
+target_tags = [ "182_NA_NA" ]
+section_count = 2
+combo_hash_entries = 0
+lid_ids = [ "0x03c0" ]
+
+[[files]]
+filename = "MTK_OPOTA_SBPID_189.mcfopota"
+ota_type = "OP-OTA"
+size_bytes = 324
+sha256 = "dc369b9b781870734cf51354df3f4bbad0c43e930e0b625cb4f7c1cb1650f9c3"
+modem_build = "a900a-QPR_261007-261007-M-165371442026.1007.1215202.2532.00.0"
+target_tags = [ "189_NA_NA" ]
+section_count = 2
+combo_hash_entries = 0
+lid_ids = [ "0x03c0" ]
+
+[[files]]
+filename = "MTK_OPOTA_SBPID_19.mcfopota"
+ota_type = "OP-OTA"
+size_bytes = 216
+sha256 = "dd5febb7da20ef6e3357892d6cc3dd95e7ccab78b5ec23171a350ee61293657b"
+modem_build = "a900a-QPR_261007-261007-M-165371442026.1007.1215202.2532.00.0"
+target_tags = [ "19_NA_NA" ]
+section_count = 2
+combo_hash_entries = 0
+lid_ids = [ "0x0542" ]
+
+[[files]]
+filename = "MTK_OPOTA_SBPID_195.mcfopota"
+ota_type = "OP-OTA"
+size_bytes = 260
+sha256 = "779f0701e011c1190c48a1f8effaaf38f32ebd446956bb9a791a0f7102b42a67"
+modem_build = "a900a-QPR_261007-261007-M-165371442026.1007.1215202.2532.00.0"
+target_tags = [ "195_230_NA" ]
+section_count = 2
+combo_hash_entries = 0
+lid_ids = [ "0xee07" ]
+
+[[files]]
+filename = "MTK_OPOTA_SBPID_196.mcfopota"
+ota_type = "OP-OTA"
+size_bytes = 2460
+sha256 = "1caa8e5f6785a7f4c1cd45360fd5bb9aa7e0453c5be4318b905a6a508e1abe94"
+modem_build = "a900a-QPR_261007-261007-M-165371442026.1007.1215202.2532.00.0"
+target_tags = [ "196_NA_NA" ]
+section_count = 2
+combo_hash_entries = 0
+lid_ids = [ "0x0983" ]
+
+[[files]]
+filename = "MTK_OPOTA_SBPID_20.mcfopota"
+ota_type = "OP-OTA"
+size_bytes = 240
+sha256 = "720e9176eb4e0ca1d0c70ec57d7f108c48057c4d62a8d2175ae65c0a98c2bf09"
+modem_build = "a900a-QPR_261007-261007-M-165371442026.1007.1215202.2532.00.0"
+target_tags = [ "20_NA_NA" ]
+section_count = 2
+combo_hash_entries = 0
+lid_ids = [ "0x03c0" ]
+
+[[files]]
+filename = "MTK_OPOTA_SBPID_204.mcfopota"
+ota_type = "OP-OTA"
+size_bytes = 288
+sha256 = "7cfac223c147664835da1e38d510a3f7bb8ce78d69fb643ee4bc82458791bf2b"
+modem_build = "a900a-QPR_261007-261007-M-165371442026.1007.1215202.2532.00.0"
+target_tags = [ "204_NA_NA" ]
+section_count = 2
+combo_hash_entries = 0
+lid_ids = [ "0x03c0" ]
+
+[[files]]
+filename = "MTK_OPOTA_SBPID_206.mcfopota"
+ota_type = "OP-OTA"
+size_bytes = 216
+sha256 = "056be3f100402b93fb0d2bc6d34401747b312f71a217b37ec3add4e720a2f8e5"
+modem_build = "a900a-QPR_261007-261007-M-165371442026.1007.1215202.2532.00.0"
+target_tags = [ "206_NA_NA" ]
+section_count = 2
+combo_hash_entries = 0
+lid_ids = [ "0x03c0" ]
+
+[[files]]
+filename = "MTK_OPOTA_SBPID_21.mcfopota"
+ota_type = "OP-OTA"
+size_bytes = 312
+sha256 = "f43243d0da02a76179c4745b0dfe5ef9b59e259b2866a609f3bace2d1489966f"
+modem_build = "a900a-QPR_261007-261007-M-165371442026.1007.1215202.2532.00.0"
+target_tags = [ "21_NA_NA" ]
+section_count = 2
+combo_hash_entries = 0
+lid_ids = [ "0xee07" ]
+
+[[files]]
+filename = "MTK_OPOTA_SBPID_218.mcfopota"
+ota_type = "OP-OTA"
+size_bytes = 1160
+sha256 = "c240a7d695f038df8caf6178b80223a15a0665a3aefeb2870ba01d708be3a587"
+modem_build = "a900a-QPR_261007-261007-M-165371442026.1007.1215202.2532.00.0"
+target_tags = [ "218_NA_NA" ]
+section_count = 2
+combo_hash_entries = 0
+lid_ids = [ "0x0946" ]
+
+[[files]]
+filename = "MTK_OPOTA_SBPID_231.mcfopota"
+ota_type = "OP-OTA"
+size_bytes = 180
+sha256 = "696d394b0a0c2a5da54bbe599c97211b76375294e3d273ea4dab8b2b2659a7be"
+modem_build = "a900a-QPR_261007-261007-M-165371442026.1007.1215202.2532.00.0"
+target_tags = [ "231_NA_NA" ]
+section_count = 2
+combo_hash_entries = 0
+lid_ids = [ "0x03c0" ]
+
+[[files]]
+filename = "MTK_OPOTA_SBPID_287.mcfopota"
+ota_type = "OP-OTA"
+size_bytes = 260
+sha256 = "54da06264c56b0a68a6c9a2d743280672a3444684c71fec29780d97ab2133b82"
+modem_build = "a900a-QPR_261007-261007-M-165371442026.1007.1215202.2532.00.0"
+target_tags = [ "287_NA_NA" ]
+section_count = 2
+combo_hash_entries = 0
+lid_ids = [ "0x0542" ]
+
+[[files]]
+filename = "MTK_OPOTA_SBPID_3.mcfopota"
+ota_type = "OP-OTA"
+size_bytes = 376
+sha256 = "c6390046a27af0f186ad4606190c1fa0e848d48a2a24d1ed8c712ca92fe04796"
+modem_build = "a900a-QPR_261007-261007-M-165371442026.1007.1215202.2532.00.0"
+target_tags = [ "3_208_NA" ]
+section_count = 2
+combo_hash_entries = 0
+lid_ids = [ "0x0542" ]
+
+[[files]]
+filename = "MTK_OPOTA_SBPID_327.mcfopota"
+ota_type = "OP-OTA"
+size_bytes = 216
+sha256 = "5ea0b12a05879843bab61c412c80a29afccb7938a82401d909fd528ef4e72969"
+modem_build = "a900a-QPR_261007-261007-M-165371442026.1007.1215202.2532.00.0"
+target_tags = [ "327_NA_NA" ]
+section_count = 2
+combo_hash_entries = 0
+lid_ids = [ "0x03c0" ]
+
+[[files]]
+filename = "MTK_OPOTA_SBPID_441.mcfopota"
+ota_type = "OP-OTA"
+size_bytes = 444
+sha256 = "0a4c8e1fe29773bd5ff2227a7c64af4ec8a47be317ecab0d967754d7aabe3319"
+modem_build = "a900a-QPR_261007-261007-M-165371442026.1007.1215202.2532.00.0"
+target_tags = [ "441_204_33" ]
+section_count = 2
+combo_hash_entries = 0
+lid_ids = [ "0x03c0" ]
+
+[[files]]
+filename = "MTK_OPOTA_SBPID_446.mcfopota"
+ota_type = "OP-OTA"
+size_bytes = 268
+sha256 = "6d1f756ba03426eae58bc27e6ccda999ed3c4c4fcad8f9ee90b8527419d93910"
+modem_build = "a900a-QPR_261007-261007-M-165371442026.1007.1215202.2532.00.0"
+target_tags = [ "446_NA_NA" ]
+section_count = 2
+combo_hash_entries = 0
+lid_ids = [ "0x0601" ]
+
+[[files]]
+filename = "MTK_OPOTA_SBPID_447.mcfopota"
+ota_type = "OP-OTA"
+size_bytes = 456
+sha256 = "8988c6d65f245f5a284924d779137fcaa19e4576e89b515d4a4eea7eb87a2d07"
+modem_build = "a900a-QPR_261007-261007-M-165371442026.1007.1215202.2532.00.0"
+target_tags = [ "447_NA_NA" ]
+section_count = 2
+combo_hash_entries = 0
+lid_ids = [ "0x0983" ]
+
+[[files]]
+filename = "MTK_OPOTA_SBPID_452.mcfopota"
+ota_type = "OP-OTA"
+size_bytes = 1052
+sha256 = "5847a840d8eab6e696a7996ab1296ca5a9fa044331c723fe01818e7c453227bf"
+modem_build = "a900a-QPR_261007-261007-M-165371442026.1007.1215202.2532.00.0"
+target_tags = [ "452_NA_NA" ]
+section_count = 2
+combo_hash_entries = 0
+lid_ids = [ "0x0946" ]
+
+[[files]]
+filename = "MTK_OPOTA_SBPID_5.mcfopota"
+ota_type = "OP-OTA"
+size_bytes = 1200
+sha256 = "fc4e47e46bc5065c2b8a5b906cc83efd97c65ecf3672d84ba7d48f210680ab41"
+modem_build = "a900a-QPR_261007-261007-M-165371442026.1007.1215202.2532.00.0"
+target_tags = [ "5_NA_NA" ]
+section_count = 2
+combo_hash_entries = 0
+lid_ids = [ "0xee07" ]
+
+[[files]]
+filename = "MTK_OPOTA_SBPID_50.mcfopota"
+ota_type = "OP-OTA"
+size_bytes = 464
+sha256 = "b78faa173fb1d07fd3bd96cfd8dc526103aefa55b527e77e9e8c67b149fb9775"
+modem_build = "a900a-QPR_261007-261007-M-165371442026.1007.1215202.2532.00.0"
+target_tags = [ "50_NA_NA" ]
+section_count = 2
+combo_hash_entries = 0
+lid_ids = [ "0x03c0" ]
+
+[[files]]
+filename = "MTK_OPOTA_SBPID_6.mcfopota"
+ota_type = "OP-OTA"
+size_bytes = 464
+sha256 = "f411050ef1d1d09ab6ee65af098ffde1387a53777d85178aa27df814d96b06c8"
+modem_build = "a900a-QPR_261007-261007-M-165371442026.1007.1215202.2532.00.0"
+target_tags = [ "6_NA_NA" ]
+section_count = 2
+combo_hash_entries = 0
+lid_ids = [ "0xee07" ]
+
+[[files]]
+filename = "MTK_OPOTA_SBPID_7.mcfopota"
+ota_type = "OP-OTA"
+size_bytes = 3808
+sha256 = "d093bf4c2ef628b1ebd6dbdecc7bc83d3b88f2f9d5e6b662343e55962f414751"
+modem_build = "a900a-QPR_261007-261007-M-165371442026.1007.1215202.2532.00.0"
+target_tags = [ "7_NA_NA" ]
+section_count = 2
+combo_hash_entries = 0
+lid_ids = [ "0xdc01" ]
+
+[[files]]
+filename = "MTK_OPOTA_SBPID_8.mcfopota"
+ota_type = "OP-OTA"
+size_bytes = 3288
+sha256 = "1f039781086e739acbc3bd7e151d325d2320907d028171e5d8214ca923724d57"
+modem_build = "a900a-QPR_261007-261007-M-165371442026.1007.1215202.2532.00.0"
+target_tags = [ "8_NA_NA" ]
+section_count = 2
+combo_hash_entries = 0
+lid_ids = [ "0xee01" ]
+
+[[files]]
+filename = "MTK_OPOTA_TELE2_SE.mcfopota"
+ota_type = "OP-OTA"
+size_bytes = 216
+sha256 = "9500f434646a4f65b74b664f0b25a96da6d77aaa663185d35c571cb7bc2bcb3c"
+modem_build = "a900a-QPR_261007-261007-M-165371442026.1007.1215242.2532.00.0"
+target_tags = [ "137_240_NA" ]
+section_count = 2
+combo_hash_entries = 0
+lid_ids = [ "0xee07" ]
+
+[[files]]
+filename = "MTK_OPOTA_TELEKOM_AIRBUS_DE.mcfopota"
+ota_type = "OP-OTA"
+size_bytes = 320
+sha256 = "43204248b61d49c6b10d2cb60f9769c7435af479cbf7590fc8da0d99b5c5b887"
+modem_build = "a900a-QPR_261007-261007-M-165371442026.1007.1215242.2532.00.0"
+target_tags = [ "5_262_98" ]
+section_count = 2
+combo_hash_entries = 0
+lid_ids = [ "0x0946" ]
+
+[[files]]
+filename = "MTK_OPOTA_TELEKOM_DE.mcfopota"
+ota_type = "OP-OTA"
+size_bytes = 896
+sha256 = "d55da39ad951c32b507dde6361d4e8b39de510db1f62aefae3656d3b586e6145"
+modem_build = "a900a-QPR_261007-261007-M-165371442026.1007.1215242.2532.00.0"
+target_tags = [ "5_262_NA" ]
+section_count = 2
+combo_hash_entries = 0
+lid_ids = [ "0xee07" ]
+
+[[files]]
+filename = "MTK_OPOTA_TELEKOM_ODIDO_NL.mcfopota"
+ota_type = "OP-OTA"
+size_bytes = 208
+sha256 = "fe1ada358090bde32112e987e251795bc160a9525481e25d772a41ee154396a8"
+modem_build = "a900a-QPR_261007-261007-M-165371442026.1007.1215242.2532.00.0"
+target_tags = [ "5_204_NA" ]
+section_count = 2
+combo_hash_entries = 0
+lid_ids = [ "0x03c0" ]
+
+[[files]]
+filename = "MTK_OPOTA_TELENOR_NAF2_NO.mcfopota"
+ota_type = "OP-OTA"
+size_bytes = 328
+sha256 = "3a150f4c32cfe8431e7dd3b5dc6ddd3cbe93b97504fe83d73a966d6bae500f74"
+modem_build = "a900a-QPR_261007-261007-M-165371442026.1007.1215242.2532.00.0"
+target_tags = [ "156_242_01" ]
+section_count = 2
+combo_hash_entries = 0
+lid_ids = [ "0x03c1" ]
+
+[[files]]
+filename = "MTK_OPOTA_TELIA_DK.mcfopota"
+ota_type = "OP-OTA"
+size_bytes = 180
+sha256 = "083ee0ae12d4e8b7cf50b1bdfba74d5625551ca23b476f68a369be3d066fe1ad"
+modem_build = "a900a-QPR_261007-261007-M-165371442026.1007.1215242.2532.00.0"
+target_tags = [ "154_238_NA" ]
+section_count = 2
+combo_hash_entries = 0
+lid_ids = [ "0x0480" ]
+
+[[files]]
+filename = "MTK_OPOTA_TELIA_NAF_NO.mcfopota"
+ota_type = "OP-OTA"
+size_bytes = 360
+sha256 = "5a43540e31778e6776166a2dfadf4a9c09537f44b4c7884778f29c108a464cbd"
+modem_build = "a900a-QPR_261007-261007-M-165371442026.1007.1215242.2532.00.0"
+target_tags = [ "154_242_02" ]
+section_count = 2
+combo_hash_entries = 0
+lid_ids = [ "0x03c1" ]
+
+[[files]]
+filename = "MTK_OPOTA_THREE_AT.mcfopota"
+ota_type = "OP-OTA"
+size_bytes = 1344
+sha256 = "df860687e14b44f0cc8d42b01c2097ca4702dc39a6fdc2c19281bcd144ea8f3a"
+modem_build = "a900a-QPR_261007-261007-M-165371442026.1007.1215242.2532.00.0"
+target_tags = [ "11_232_NA" ]
+section_count = 2
+combo_hash_entries = 0
+lid_ids = [ "0x0946" ]
+
+[[files]]
+filename = "MTK_OPOTA_THREE_AT_PROJECT_SPECIFIC.mcfopota"
+ota_type = "OP-OTA"
+size_bytes = 576
+sha256 = "8144ff6b0ca6395139e8e0ab37d58e2359cb10448858ebbdae62353eae85037c"
+modem_build = "a900a-QPR_261007-261007-M-165371442026.1007.1215242.2532.00.0"
+target_tags = [ "11_232_NA" ]
+section_count = 2
+combo_hash_entries = 0
+lid_ids = [ "0xee07" ]
+
+[[files]]
+filename = "MTK_OPOTA_THREE_GB.mcfopota"
+ota_type = "OP-OTA"
+size_bytes = 1008
+sha256 = "a379e65c6407c98e107ed0355ac01c91b2258e7962dcbec9b987366ec339ff9f"
+modem_build = "a900a-QPR_261007-261007-M-165371442026.1007.1215242.2532.00.0"
+target_tags = [ "11_234_NA" ]
+section_count = 2
+combo_hash_entries = 0
+lid_ids = [ "0x0946" ]
+
+[[files]]
+filename = "MTK_OPOTA_THREE_IE.mcfopota"
+ota_type = "OP-OTA"
+size_bytes = 216
+sha256 = "f6ae94b80abdbfa1f9abbfad946e4ce4af9eb321ecdfc4fc8f5637667b50435c"
+modem_build = "a900a-QPR_261007-261007-M-165371442026.1007.1215242.2532.00.0"
+target_tags = [ "11_272_NA" ]
+section_count = 2
+combo_hash_entries = 0
+lid_ids = [ "0xee07" ]
+
+[[files]]
+filename = "MTK_OPOTA_TMO_US_PRIVATE_NETWORK.mcfopota"
+ota_type = "OP-OTA"
+size_bytes = 296
+sha256 = "914c741a2213a7aef8932f5cda0d4c8230ecb0cad2c499666d8eb022cfeb2b32"
+modem_build = "a900a-QPR_261007-261007-M-165371442026.1007.1215242.2532.00.0"
+target_tags = [ "8_311_660" ]
+section_count = 2
+combo_hash_entries = 0
+lid_ids = [ "0x03c1" ]
+
+[[files]]
+filename = "MTK_OPOTA_TMO_US_PROJECT_SPECIFIC.mcfopota"
+ota_type = "OP-OTA"
+size_bytes = 176
+sha256 = "54a1d1c32f0bfc8d6308ebafe7c3616f0abe1be2a42686c5cad87fee866c1ff7"
+modem_build = "a900a-QPR_261007-261007-M-165371442026.1007.1215242.2532.00.0"
+target_tags = [ "8_NA_NA" ]
+section_count = 2
+combo_hash_entries = 0
+lid_ids = [ "0x03c0" ]
+
+[[files]]
+filename = "MTK_OPOTA_UMOBILE_MY_PROJECT_SPECIFIC.mcfopota"
+ota_type = "OP-OTA"
+size_bytes = 288
+sha256 = "183b0261141691474793054fe72bf8ea71fd0b8cacd1bd52ece1515cf7fabbce"
+modem_build = "a900a-QPR_261007-261007-M-165371442026.1007.1215242.2532.00.0"
+target_tags = [ "189_NA_NA" ]
+section_count = 2
+combo_hash_entries = 0
+lid_ids = [ "0x03c0" ]
+
+[[files]]
+filename = "MTK_OPOTA_VODAFONE_DE.mcfopota"
+ota_type = "OP-OTA"
+size_bytes = 312
+sha256 = "068a6d4d74ac8d9ab9f21c292bc1d1c6ccadcd93ef3769732142394bf0b49f3e"
+modem_build = "a900a-QPR_261007-261007-M-165371442026.1007.1215242.2532.00.0"
+target_tags = [ "6_262_NA" ]
+section_count = 2
+combo_hash_entries = 0
+lid_ids = [ "0xee07" ]
+
+[[files]]
+filename = "MTK_OPOTA_VODAFONE_GB.mcfopota"
+ota_type = "OP-OTA"
+size_bytes = 272
+sha256 = "1028679132f3f39a7bcc8a4c313c4dc8ffc000c659c5bb2c0b6b6dd555db2ee3"
+modem_build = "a900a-QPR_261007-261007-M-165371442026.1007.1215242.2532.00.0"
+target_tags = [ "6_234_NA" ]
+section_count = 2
+combo_hash_entries = 0
+lid_ids = [ "0x03c0" ]
+
+[[files]]
+filename = "MTK_OTA.mcfota"
+ota_type = "OTA"
+size_bytes = 31444
+sha256 = "c9571c4f93fc25308c069855ceb27ca5889f874fb5a6e6816f3bc2dad66ae216"
+modem_build = "a900a-QPR_261007-261007-M-165371442026.1007.1215202.2532.00.0"
+target_tags = []
+section_count = 2
+combo_hash_entries = 0
+lid_ids = [ "0xee0d" ]
+
+[[files]]
+filename = "MTK_OTA_26_FOLD.mcfota"
+ota_type = "OTA"
+size_bytes = 65188
+sha256 = "98602e581dcb9503df3990a792e83a6bb9eddedc25d158482d8df1e6cc009f00"
+modem_build = "a900a-QPR_261007-261007-M-165371442026.1007.1215242.2532.00.0"
+target_tags = []
+section_count = 3
+combo_hash_entries = 0
+lid_ids = [ "0x0958", "0xee1a" ]
+
+[[files]]
+filename = "MTK_OTA_26_MMW.mcfota"
+ota_type = "OTA"
+size_bytes = 49744
+sha256 = "e928692b14346b74d410823abfdbe899bf0f082f28a7fc791e458d15c7aeb627"
+modem_build = "a900a-QPR_261007-261007-M-165371442026.1007.1215242.2532.00.0"
+target_tags = []
+section_count = 3
+combo_hash_entries = 0
+lid_ids = [ "0x095a", "0xee1a" ]
+
+[[files]]
+filename = "MTK_OTA_26_SUB6.mcfota"
+ota_type = "OTA"
+size_bytes = 63908
+sha256 = "f35d54c99d1461de2a80cde92f1a1d5bac0aca6a8e0c8eac8ad9ba2b29bebfa2"
+modem_build = "a900a-QPR_261007-261007-M-165371442026.1007.1215242.2532.00.0"
+target_tags = []
+section_count = 3
+combo_hash_entries = 0
+lid_ids = [ "0x0958", "0xee1a" ]
+
+[[files]]
+filename = "MTK_OTA_M_27_NA.mcfota"
+ota_type = "OTA"
+size_bytes = 51888
+sha256 = "2c7ba4b834d8044971443504bfe78fb6ca7488e0223cddaa3fe211aeae1612f8"
+modem_build = "a900a-QPR_261007-261007-M-165371442026.1007.1215242.2532.00.0"
+target_tags = []
+section_count = 3
+combo_hash_entries = 0
+lid_ids = [ "0x095a", "0xee1a" ]
+
+[[files]]
+filename = "MTK_OTA_M_27_ROW.mcfota"
+ota_type = "OTA"
+size_bytes = 59188
+sha256 = "22092a14ea5ebe9a3e752b2dba818c2f32e83c03adcae429d826c0787388a0f8"
+modem_build = "a900a-QPR_261007-261007-M-165371442026.1007.1215242.2532.00.0"
+target_tags = []
+section_count = 3
+combo_hash_entries = 0
+lid_ids = [ "0x0958", "0xee1a" ]

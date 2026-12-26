@@ -1,11 +1,18 @@
-"""Common utilities and mappings for Google Pixel device codenames and partitions extraction."""
+"""Common utilities and mappings for Google Pixel device codenames, modems, and image parsing."""
 
 import os
 import re
 import zipfile
 from typing import Any
 
-# Mapping of Pixel codenames to friendly names
+# Explicit modem architecture families used to prevent cross-platform profile leakage.
+MODEM_MEDIATEK_M90 = "mediatek_m90"
+MODEM_EXYNOS_5400 = "exynos_5400"
+MODEM_EXYNOS_5300 = "exynos_5300"
+MODEM_EXYNOS_5123 = "exynos_5123"
+MODEM_UNKNOWN = "unknown"
+
+# Mapping of Pixel codenames to friendly names.
 CODENAMES: dict[str, str] = {
     "grizzly": "Pixel 11 Pro",
     "cubs": "Pixel 11",
@@ -35,6 +42,69 @@ CODENAMES: dict[str, str] = {
     "redfin": "Pixel 5",
 }
 
+# Mapping of Pixel codenames to their physical baseband modem family.
+CODENAME_MODEM_FAMILY: dict[str, str] = {
+    # Pixel 11 series (MediaTek M90 / a900a-MP)
+    "grizzly": MODEM_MEDIATEK_M90,
+    "cubs": MODEM_MEDIATEK_M90,
+    "yogi": MODEM_MEDIATEK_M90,
+    "kodiak": MODEM_MEDIATEK_M90,
+    # Pixel 10 series & Pixel 9 flagship series (Exynos 5400)
+    "blazer": MODEM_EXYNOS_5400,
+    "mustang": MODEM_EXYNOS_5400,
+    "frankel": MODEM_EXYNOS_5400,
+    "rango": MODEM_EXYNOS_5400,
+    "stallion": MODEM_EXYNOS_5400,
+    "caiman": MODEM_EXYNOS_5400,
+    "komodo": MODEM_EXYNOS_5400,
+    "tokay": MODEM_EXYNOS_5400,
+    "comet": MODEM_EXYNOS_5400,
+    # Pixel 9a, Pixel 8 series, Pixel 7 series, Fold, Tablet (Exynos 5300)
+    "tegu": MODEM_EXYNOS_5300,
+    "husky": MODEM_EXYNOS_5300,
+    "shiba": MODEM_EXYNOS_5300,
+    "akita": MODEM_EXYNOS_5300,
+    "cheetah": MODEM_EXYNOS_5300,
+    "panther": MODEM_EXYNOS_5300,
+    "lynx": MODEM_EXYNOS_5300,
+    "felix": MODEM_EXYNOS_5300,
+    "tangorpro": MODEM_EXYNOS_5300,
+    # Pixel 6 series (Exynos 5123)
+    "oriole": MODEM_EXYNOS_5123,
+    "raven": MODEM_EXYNOS_5123,
+    "bluejay": MODEM_EXYNOS_5123,
+}
+
+# Human-friendly labels for each modem family.
+MODEM_FAMILY_LABELS: dict[str, str] = {
+    MODEM_MEDIATEK_M90: "MediaTek M90 (a900a-MP)",
+    MODEM_EXYNOS_5400: "Samsung Exynos 5400",
+    MODEM_EXYNOS_5300: "Samsung Exynos 5300",
+    MODEM_EXYNOS_5123: "Samsung Exynos 5123",
+    MODEM_UNKNOWN: "Unknown Modem",
+}
+
+# Default devices targeted by automated OTA synchronization.
+DEFAULT_SYNC_DEVICES: list[str] = [
+    "grizzly",
+    "cubs",
+    "yogi",
+    "kodiak",
+    "blazer",
+    "mustang",
+    "frankel",
+    "rango",
+    "stallion",
+    "caiman",
+    "komodo",
+    "tokay",
+    "comet",
+    "tegu",
+    "husky",
+    "shiba",
+    "akita",
+]
+
 MONTHS: dict[str, str] = {
     "01": "january",
     "02": "february",
@@ -50,12 +120,51 @@ MONTHS: dict[str, str] = {
     "12": "december",
 }
 
+MONTH_ABBR_TO_NUM: dict[str, str] = {
+    "jan": "01",
+    "feb": "02",
+    "mar": "03",
+    "apr": "04",
+    "may": "05",
+    "jun": "06",
+    "jul": "07",
+    "aug": "08",
+    "sep": "09",
+    "oct": "10",
+    "nov": "11",
+    "dec": "12",
+}
+
+
+def get_modem_family(codename: str) -> str:
+    """Returns the baseband modem family identifier for a Pixel codename.
+
+    Args:
+        codename: The internal device codename (e.g. "grizzly" or "blazer").
+
+    Returns:
+        A modem family constant (e.g. ``MODEM_MEDIATEK_M90``), or ``MODEM_UNKNOWN``.
+    """
+    return CODENAME_MODEM_FAMILY.get(codename.lower(), MODEM_UNKNOWN)
+
+
+def get_devices_for_modem_family(modem_family: str) -> list[str]:
+    """Returns all registered Pixel codenames belonging to a modem family.
+
+    Args:
+        modem_family: The modem family identifier (e.g. ``MODEM_EXYNOS_5400``).
+
+    Returns:
+        A list of matching device codenames.
+    """
+    return [cn for cn, fam in CODENAME_MODEM_FAMILY.items() if fam == modem_family]
+
 
 def parse_android_version(build_id: str | None) -> str:
     """Deduces the major Android OS version from the build ID prefix letter and branch codes.
 
     Args:
-        build_id: The Android build ID string (e.g. "CP2A.260705.006").
+        build_id: The Android build ID string (e.g. "CP4A.261205.008.B2").
 
     Returns:
         The deduced major version string (e.g. "17", "16", "15", "14"), or "unknown".
@@ -64,19 +173,19 @@ def parse_android_version(build_id: str | None) -> str:
         return "unknown"
     build_upper = build_id.upper()
 
-    # Android 17 vs Android 16 branch check:
-    # CP1A and BPXX are Android 16. CP2A and onwards are Android 17.
-    if build_upper.startswith("CP2") or build_upper.startswith("D"):
+    # Android 17 branches: CP2A/CP3A/CP4A and CD1A+ launch branches.
+    # Android 16 branches: CP1A, BP*, B*.
+    if build_upper.startswith(("CP2", "CP3", "CP4", "CD", "D")):
         return "17"
-    elif build_upper.startswith("CP1") or build_upper.startswith("BP") or build_upper.startswith("B"):
+    elif build_upper.startswith(("CP1", "BP", "B")):
         return "16"
-    elif build_upper.startswith("AP") or build_upper.startswith("A") or build_upper.startswith("V"):
+    elif build_upper.startswith(("AP", "A", "V")):
         return "15"
-    elif build_upper.startswith("UP") or build_upper.startswith("U"):
+    elif build_upper.startswith(("UP", "U")):
         return "14"
-    elif build_upper.startswith("TP") or build_upper.startswith("T"):
+    elif build_upper.startswith(("TP", "T")):
         return "13"
-    elif build_upper.startswith("SP") or build_upper.startswith("S"):
+    elif build_upper.startswith(("SP", "S")):
         return "12"
 
     first_char = build_upper[0]
@@ -95,51 +204,73 @@ def parse_android_version(build_id: str | None) -> str:
     return "unknown"
 
 
-def parse_factory_zip_name(filename: str) -> dict[str, Any]:
-    """Extracts device codename, build ID, and date metadata from a factory image zip name.
+def parse_image_name(
+    filename_or_url: str,
+    *,
+    android_version_hint: str | None = None,
+    release_month_hint: str | None = None,
+) -> dict[str, Any]:
+    """Extracts device codename, build ID, modem family, and directory metadata from an image path or URL.
 
-    Example: "stallion-cp2a.260705.006-factory-e7631ea9.zip"
+    Supports both factory image ZIPs (``*-factory-*.zip``) and full OTA ZIPs
+    (``*-ota-*.zip``), whether local file paths or remote HTTPS URLs.
 
     Args:
-        filename: The absolute or relative file path to the factory image zip.
+        filename_or_url: Local path or remote URL to a Pixel factory or OTA ZIP.
+        android_version_hint: Optional major Android version string from the OTA catalog
+            (e.g. ``"17"``). Overrides prefix heuristics when provided.
+        release_month_hint: Optional ``YYYY_MM`` release date string from the OTA catalog
+            (e.g. ``"2026_12"``). Overrides build-ID date extraction when provided.
 
     Returns:
         A dictionary containing parsed metadata attributes:
-            codename, build_id, device, android_version, dir_name, device_dir.
+            ``codename``, ``build_id``, ``device``, ``android_version``,
+            ``modem_family``, ``dir_name``, ``device_dir``, ``image_type``.
     """
-    basename = os.path.basename(filename)
-    match = re.match(r"^([a-z0-9_]+)-([a-z0-9\.]+)-factory-[a-f0-9]+\.zip$", basename)
-    if not match:
-        # Graceful fallback: use the filename itself if naming convention differs
-        clean_name = re.sub(r"[\.\s\-]", "_", os.path.splitext(basename)[0]).lower()
-        return {
-            "codename": clean_name,
-            "build_id": None,
-            "device": clean_name,
-            "android_version": "unknown",
-            "dir_name": f"extracted_{clean_name}",
-            "device_dir": f"{clean_name}_{clean_name}",
-        }
+    basename = os.path.basename(filename_or_url.split("?", 1)[0])
+    match = re.match(r"^([a-z0-9_]+)-(factory|ota)-([a-z0-9\.]+)-[a-f0-9]+\.zip$", basename)
+    if match:
+        codename = match.group(1)
+        image_type = match.group(2)
+        build_id = match.group(3)
+    else:
+        # Handle the standard Google naming: <codename>-<build_id>-factory-<hash>.zip
+        # or <codename>-ota-<build_id>-<hash>.zip.
+        match = re.match(r"^([a-z0-9_]+)-([a-z0-9\.]+)-(factory|ota)-[a-f0-9]+\.zip$", basename)
+        if not match:
+            clean_name = re.sub(r"[\.\s\-]", "_", os.path.splitext(basename)[0]).lower()
+            return {
+                "codename": clean_name,
+                "build_id": None,
+                "device": clean_name,
+                "android_version": android_version_hint or "unknown",
+                "modem_family": MODEM_UNKNOWN,
+                "dir_name": f"extracted_{clean_name}",
+                "device_dir": f"{clean_name}_{clean_name}",
+                "image_type": "unknown",
+            }
+        codename = match.group(1)
+        build_id = match.group(2)
+        image_type = match.group(3)
 
-    codename = match.group(1)
-    build_id = match.group(2)
-
-    # Try to parse date from build ID (e.g., cp2a.260705.006 -> 260705)
-    date_match = re.search(r"\.(\d{6})\.", build_id)
-    month_year_str = "unknown_date"
-    if date_match:
-        date_code = date_match.group(1)
-        year = "20" + date_code[0:2]
-        month_code = date_code[2:4]
-        # Pixel 11 series (CD1A launch images) released in August 2026
-        if build_id.lower().startswith("cd") or codename in ("grizzly", "cubs", "yogi", "kodiak"):
-            month_code = "08"
-        month_year_str = f"{year}_{month_code}"
+    # Parse YYYY_MM from explicit hint or the build ID's YYMMDD token.
+    if release_month_hint and re.match(r"^\d{4}_\d{2}$", release_month_hint):
+        month_year_str = release_month_hint
+    else:
+        date_match = re.search(r"\.(\d{6})\.", build_id)
+        month_year_str = "unknown_date"
+        if date_match:
+            date_code = date_match.group(1)
+            year = "20" + date_code[0:2]
+            month_code = date_code[2:4]
+            # Only the Pixel 11 August 2026 launch branch (cd1a.260714.*) shipped in Aug 2026.
+            if build_id.lower().startswith("cd1a.260714"):
+                month_code = "08"
+            month_year_str = f"{year}_{month_code}"
 
     device_friendly = CODENAMES.get(codename, codename)
-    android_ver = parse_android_version(build_id)
+    android_ver = android_version_hint or parse_android_version(build_id)
     dir_name = f"android_{android_ver}_{month_year_str}_{build_id}"
-
     device_clean = device_friendly.lower().replace(" ", "_")
     device_dir = f"{device_clean}_{codename}"
 
@@ -148,9 +279,23 @@ def parse_factory_zip_name(filename: str) -> dict[str, Any]:
         "build_id": build_id,
         "device": device_friendly,
         "android_version": android_ver,
+        "modem_family": get_modem_family(codename),
         "dir_name": dir_name,
         "device_dir": device_dir,
+        "image_type": image_type,
     }
+
+
+def parse_factory_zip_name(filename: str) -> dict[str, Any]:
+    """Backwards-compatible alias for :func:`parse_image_name`.
+
+    Args:
+        filename: The absolute or relative file path to a factory or OTA image zip.
+
+    Returns:
+        A dictionary containing parsed metadata attributes.
+    """
+    return parse_image_name(filename)
 
 
 def get_friendly_build_name(build_id_dir: str) -> str:

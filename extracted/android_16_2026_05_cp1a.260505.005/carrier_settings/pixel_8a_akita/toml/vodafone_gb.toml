@@ -103,18 +103,18 @@ natt_keep_alive_timer_sec = 30
 
 [settings.config.qns]
 block_iwlan_in_international_roaming_without_wwan = true
-idle_eutran_rsrp = [ 18446744073709551506, 18446744073709551500 ]
-idle_geran_rssi = [ 18446744073709551562, 18446744073709551556 ]
-idle_utran_rscp = [ 18446744073709551511, 18446744073709551506 ]
+idle_eutran_rsrp = [ -110, -116 ]
+idle_geran_rssi = [ -54, -60 ]
+idle_utran_rscp = [ -105, -110 ]
 ims_wlan_hysteresis_timer_ms = [ 5000, 5000, 5000 ]
 ims_wwan_hysteresis_timer_ms = [ 5000, 5000, 5000 ]
 support_wfc_recovery = false
-video_eutran_rsrp = [ 18446744073709551506, 18446744073709551500 ]
-video_geran_rssi = [ 18446744073709551517, 18446744073709551514 ]
-video_utran_rscp = [ 18446744073709551511, 18446744073709551506 ]
-voice_eutran_rsrp = [ 18446744073709551506, 18446744073709551500 ]
-voice_geran_rssi = [ 18446744073709551517, 18446744073709551514 ]
-voice_utran_rscp = [ 18446744073709551511, 18446744073709551506 ]
+video_eutran_rsrp = [ -110, -116 ]
+video_geran_rssi = [ -99, -102 ]
+video_utran_rscp = [ -105, -110 ]
+voice_eutran_rsrp = [ -110, -116 ]
+voice_geran_rssi = [ -99, -102 ]
+voice_utran_rscp = [ -105, -110 ]
 
 [settings.config.vendor]
 ims = { carrier_config_use_aosp_ims_config = true }

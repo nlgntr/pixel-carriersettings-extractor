@@ -1,0 +1,81 @@
+name: Sync Pixel OTAs
+
+on:
+  schedule:
+    # Check daily at 09:17 UTC for new Google Pixel full OTA releases.
+    - cron: '17 9 * * *'
+  workflow_dispatch:
+    inputs:
+      devices:
+        description: 'Comma-separated Pixel codenames (blank = default Pixel 8-11 series)'
+        required: false
+        default: ''
+      country:
+        description: 'Comma-separated country code(s) to extract'
+        required: false
+        default: 'gb'
+      dry_run:
+        description: 'Preview missing OTAs without writing files or opening a PR'
+        type: boolean
+        required: false
+        default: false
+
+permissions:
+  contents: write
+  pull-requests: write
+
+jobs:
+  sync-otas:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Install erofs-utils (fallback for compressed EROFS)
+        run: sudo apt-get update && sudo apt-get install -y erofs-utils
+
+      - name: Setup uv
+        uses: astral-sh/setup-uv@v5
+        with:
+          enable-cache: true
+
+      - name: Sync dependencies
+        run: uv sync --frozen
+
+      - name: Sync latest Pixel OTAs
+        id: sync
+        run: |
+          ARGS=("--country" "${{ inputs.country || 'gb' }}" "--compile")
+          if [ -n "${{ inputs.devices }}" ]; then
+            ARGS+=("--devices" "${{ inputs.devices }}")
+          fi
+          if [ "${{ inputs.dry_run }}" = "true" ]; then
+            ARGS+=("--dry-run")
+          fi
+          uv run pixel-extractor sync-otas "${ARGS[@]}"
+
+      - name: Check for changes and generate diff report
+        id: changes
+        if: inputs.dry_run != true
+        run: |
+          if [ -z "$(git status --porcelain extracted/ docs/carrier_data.pb)" ]; then
+            echo "has_changes=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "has_changes=true" >> "$GITHUB_OUTPUT"
+            uv run pixel-extractor diff --format markdown > /tmp/ota_diff.md || echo "_Diff generation skipped._" > /tmp/ota_diff.md
+          fi
+
+      - name: Run verification tests
+        if: steps.changes.outputs.has_changes == 'true'
+        run: uv run python -m unittest discover -s tests -v
+
+      - name: Open or update OTA sync Pull Request
+        if: steps.changes.outputs.has_changes == 'true'
+        uses: peter-evans/create-pull-request@v7
+        with:
+          commit-message: "feat(ota): sync newly released Pixel OTA configs [skip ci]"
+          title: "feat(ota): sync newly released Pixel OTA configs"
+          body-path: /tmp/ota_diff.md
+          branch: bot/sync-pixel-otas
+          delete-branch: true
+          labels: ota-sync
