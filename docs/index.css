@@ -1068,7 +1068,7 @@ tbody th {
 .kv-key {
     color: var(--text-muted);
     flex: 0 0 auto;
-    max-width: 55%;
+    max-width: 78%;
     overflow-wrap: anywhere;
 }
 

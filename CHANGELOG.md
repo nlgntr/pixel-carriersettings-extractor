@@ -3,6 +3,13 @@
 All notable changes to `pixel-carriersettings-extractor` are documented in this file.
 Versioning follows [Semantic Versioning](https://semver.org/) and is enforced automatically by [`.github/workflows/release.yml`](.github/workflows/release.yml).
 
+## v2.1.3 — 2026-12-26
+
+### Fixed
+- **Carrier Inspector `Policy Breakdown` key wrapping**: Increased `.kv-key` `max-width` from `55%` to `78%` so long snake_case policy keys (`carrier_default_wfc_ims_enabled`, `support_wfc_in_intl_roaming`, `editable_enhanced_4g_lte`, `carrier_nr_availabilities`, etc.) stay on a single line inside 2-column inspector cards.
+
+---
+
 ## v2.1.2 — 2026-12-26
 
 ### Fixed
