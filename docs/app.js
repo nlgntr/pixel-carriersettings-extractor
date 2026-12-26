@@ -491,6 +491,27 @@ document.addEventListener('DOMContentLoaded', async () => {
   }
 
   function radioCellHtml(rec) {
+    const agg = aggregateUecaps(rec.uecaps);
+    const hasCombos = agg.nr.length > 0 || agg.lte.length > 0;
+    if (hasCombos) {
+      const badges = [];
+      if (agg.nr.includes('n75')) badges.push('n75');
+      if (agg.nr.includes('n78')) badges.push('n78');
+      if (agg.nr.includes('n40')) badges.push('n40');
+      const bandNote = badges.join(', ') || `${agg.nr.length} NR bands`;
+      if (rec.mdota) {
+        const hostTag = rec.radio_source === 'mediatek_mcf_host' ? ' host' : '';
+        return `<div class="radio-summary">
+          <span>${agg.nrCa.length} NR-CA · ${agg.endc.length} EN-DC</span>
+          <span class="radio-bands-note">SBPID ${esc(rec.mdota.sbpid)}${esc(hostTag)} · ${esc(bandNote)}</span>
+        </div>`;
+      }
+      const sourceTag = rec.radio_source === 'plmn_mapped' ? ' (PLMN host)' : '';
+      return `<div class="radio-summary">
+        <span>${agg.nrCa.length} NR-CA · ${agg.endc.length} EN-DC${esc(sourceTag)}</span>
+        <span class="radio-bands-note">${esc(bandNote)}</span>
+      </div>`;
+    }
     if (rec.mdota) {
       return `<div class="radio-summary">
         <span class="pill pill-sky">MCF SBPID ${esc(rec.mdota.sbpid)}</span>
@@ -503,84 +524,37 @@ document.addEventListener('DOMContentLoaded', async () => {
     if (rec.radio_source === 'exynos_5123_legacy') {
       return '<span class="pill pill-muted">cfg.db legacy</span>';
     }
-    const agg = aggregateUecaps(rec.uecaps);
-    if (!agg.nr.length && !agg.lte.length) return '<span class="pill pill-muted">Unmapped</span>';
-    const badges = [];
-    if (agg.nr.includes('n75')) badges.push('n75');
-    if (agg.nr.includes('n78')) badges.push('n78');
-    if (agg.nr.includes('n40')) badges.push('n40');
-    const sourceTag = rec.radio_source === 'plmn_mapped' ? ' (PLMN host)' : '';
-    return `<div class="radio-summary">
-      <span>${agg.nrCa.length} NR-CA · ${agg.endc.length} EN-DC${esc(sourceTag)}</span>
-      <span class="radio-bands-note">${esc(badges.join(', ') || `${agg.nr.length} NR bands`)}</span>
-    </div>`;
+    return '<span class="pill pill-muted">Unmapped</span>';
   }
 
-  function renderHighlights(devData, diffs) {
-    const grid = document.getElementById('highlights-grid');
-    if (!devData) {
-      grid.innerHTML = '';
-      return;
-    }
-    const carriers = devData.carriers || {};
-    const ee = carriers['ee_gb.toml'];
-    const o2 = carriers['o2postpaid_gb.toml'];
-    const vf = carriers['vodafone_gb.toml'];
-    const lockedCount = Object.values(carriers).filter(c => c.features?.policy_locked).length;
-    const changedKeys = Object.keys(diffs);
-
-    const cards = [];
-    if (ee?.policy?.vowifi) {
-      const eeLocked = !ee.policy.vowifi.mode_editable;
-      const eeHideNet = ee.policy.network_ui?.hide_preferred_network_type;
-      cards.push(`
-        <article class="highlight-card tone-amber">
-          <span class="highlight-label">EE Calling Policy</span>
-          <span class="highlight-value">${eeLocked ? 'Wi-Fi Calling Mode Locked' : 'Wi-Fi Calling Editable'}</span>
-          <span class="highlight-detail">${eeHideNet ? 'Hides VoLTE, VoNR &amp; preferred network type toggles.' : 'Standard network toggles visible.'}</span>
-        </article>
-      `);
-    }
-
-    if (devData.modem_family === 'mediatek_m90') {
-      cards.push(`
-        <article class="highlight-card tone-accent">
-          <span class="highlight-label">MediaTek Modem (Pixel 11)</span>
-          <span class="highlight-value">MCF Hash Tables Only</span>
-          <span class="highlight-detail">${esc(devData.mdota_modem_build || 'a900a-MP')} — verified headers, zero fabricated band combos.</span>
-        </article>
-      `);
-    } else if (o2 && vf) {
-      const o2Agg = aggregateUecaps(o2.uecaps);
-      const vfAgg = aggregateUecaps(vf.uecaps);
-      const o2HasN75 = o2Agg.nr.includes('n75');
-      const vfHasN75 = vfAgg.nr.includes('n75');
-      cards.push(`
-        <article class="highlight-card ${o2HasN75 ? 'tone-green' : 'tone-amber'}">
-          <span class="highlight-label">O2 UK n75 Support</span>
-          <span class="highlight-value">${o2HasN75 ? 'n75 Enabled in Profile' : 'No n75 Combos Present'}</span>
-          <span class="highlight-detail">Vodafone n75: ${vfHasN75 ? 'Yes' : 'No'} · O2 revisions: ${esc(o2Agg.versions.join(', ') || 'N/A')}.</span>
-        </article>
-      `);
-    }
-
-    cards.push(`
-      <article class="highlight-card">
-        <span class="highlight-label">Policy Locks</span>
-        <span class="highlight-value">${lockedCount} of ${Object.keys(carriers).length} UK profiles</span>
-        <span class="highlight-detail">Lock WFC mode, hide VoLTE/VoNR toggles, or hide network selector.</span>
-      </article>
-    `);
-
-    cards.push(`
-      <article class="highlight-card ${changedKeys.length ? 'tone-accent' : ''}">
-        <span class="highlight-label">Changes vs Baseline</span>
-        <span class="highlight-value">${state.compareBuildId ? `${changedKeys.length} carrier(s) updated` : 'No baseline selected'}</span>
-        <span class="highlight-detail">${changedKeys.length ? esc(changedKeys.slice(0, 4).map(k => friendlyCarrier(carriers[k].carrier_name)).join(', ')) : 'Select a baseline build to inspect OTA diffs.'}</span>
-      </article>
-    `);
-
-    grid.innerHTML = cards.join('');
+  function updateFilterChipCounts(devData, diffs) {
+    const entries = Object.entries(devData.carriers || {});
+    const counts = {
+      mno: entries.filter(([f]) => MNO_FILES.has(f)).length,
+      locked: entries.filter(([, r]) => r.features?.policy_locked).length,
+      sa5g: entries.filter(([, r]) => r.features?.sa5g).length,
+      vonr: entries.filter(([, r]) => r.features?.vonr).length,
+      satellite: entries.filter(([, r]) => r.features?.satellite).length,
+      changed: Object.keys(diffs).length,
+    };
+    const baseLabels = {
+      mno: 'MNOs only',
+      locked: 'Locked / Forced',
+      sa5g: '5G SA',
+      vonr: 'VoNR',
+      satellite: 'Satellite',
+      changed: 'Changed in OTA',
+    };
+    document.querySelectorAll('.filter-chip').forEach(btn => {
+      const f = btn.dataset.filter;
+      const base = baseLabels[f];
+      if (!base) return;
+      if (f === 'changed' && !state.compareBuildId) {
+        btn.textContent = base;
+      } else {
+        btn.innerHTML = `${esc(base)} <span class="chip-count">(${counts[f]})</span>`;
+      }
+    });
   }
 
   function renderMatrix() {
@@ -594,7 +568,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     tabCountEl.textContent = String(diffCount);
     tabCountEl.classList.toggle('hidden', diffCount === 0);
 
-    renderHighlights(devData, diffs);
+    updateFilterChipCounts(devData, diffs);
 
     const tbody = document.getElementById('matrix-body');
     tbody.innerHTML = '';
@@ -682,7 +656,8 @@ document.addEventListener('DOMContentLoaded', async () => {
     const comboCard = document.getElementById('combo-explorer-card');
     if (!devData) return;
 
-    if (devData.modem_family === 'mediatek_m90') {
+    const hasDecodedCaps = PRIMARY_MNOS.some(m => (devData.carriers[m.file]?.uecaps || []).length > 0);
+    if (devData.modem_family === 'mediatek_m90' && !hasDecodedCaps) {
       matrixCard.classList.add('hidden');
       comboCard.classList.add('hidden');
       const mcfRows = PRIMARY_MNOS.map(m => {
@@ -705,7 +680,7 @@ document.addEventListener('DOMContentLoaded', async () => {
         <div class="arch-callout">
           <div>
             <h3>MediaTek M90 (a900a-MP) stores pruned hash tables, not cleartext band combos</h3>
-            <p>We intentionally do not fabricate Pixel 11 band combinations. Below are the verified MediaTek MCF containers extracted from <code>vendor/etc/mdota/custom/</code>. For decoded 3GPP band combos (like <strong>n75</strong>), inspect an Exynos 5400 flagship from the same Android release.</p>
+            <p>We intentionally do not fabricate Pixel 11 band combinations. Re-extract with <code>modem-bundle.img.gz</code> to statically decode DRDI combinations, or inspect an Exynos 5400 flagship from the same Android release.</p>
           </div>
           ${exynosDir ? `<button type="button" class="btn-primary" id="btn-jump-exynos">View ${esc(devicesIndex[exynosDir].friendly_name)} Combos</button>` : ''}
         </div>
@@ -724,7 +699,18 @@ document.addEventListener('DOMContentLoaded', async () => {
       return;
     }
 
-    callout.innerHTML = '';
+    if (devData.modem_family === 'mediatek_m90' && hasDecodedCaps) {
+      callout.innerHTML = `
+        <div class="arch-callout">
+          <div>
+            <h3>Statically decoded MediaTek M90 DRDI + NW-OTA combinations</h3>
+            <p>Resolved from <code>modem-bundle.img.gz</code> (<code>SEGMmd1drdi_data</code>) and UK-applicable <code>vendor/etc/mdota/custom/*.mcfnwota</code> (<code>LID 0xe068</code>) hash lists for baseband <code>${esc(devData.mdota_modem_build || 'a900a')}</code>.</p>
+          </div>
+        </div>
+      `;
+    } else {
+      callout.innerHTML = '';
+    }
     matrixCard.classList.remove('hidden');
     comboCard.classList.remove('hidden');
 
@@ -759,7 +745,9 @@ document.addEventListener('DOMContentLoaded', async () => {
             const cap = m.agg.bandCaps.get(band);
             if (!cap) return '<td><span class="band-cell-absent">—</span></td>';
             if (cap.dl_bw && cap.dl_bw !== 'N/A' && !cap.dl_bw.startsWith('Class')) {
-              return `<td><span class="band-cell-supported">${esc(cap.dl_bw)} · ${esc(cap.dl_mimo)} · ${esc(cap.dl_qam)}</span></td>`;
+              const isGeneric = cap.dl_bw === 'Supported' || cap.dl_bw.startsWith('SDL') || cap.dl_bw === 'EN-DC Anchor';
+              const cellText = isGeneric ? cap.dl_bw : `${cap.dl_bw} · ${cap.dl_mimo} · ${cap.dl_qam}`;
+              return `<td><span class="band-cell-supported">${esc(cellText)}</span></td>`;
             }
             return `<td><span class="band-cell-partial">${esc(cap.dl_bw || 'Supported')}</span></td>`;
           }).join('')}
@@ -954,7 +942,42 @@ document.addEventListener('DOMContentLoaded', async () => {
 
     // 2. Radio & Combos tab
     const radioPanel = document.getElementById('ipanel-radio');
-    if (rec.mdota) {
+    if (rec.mdota && rec.uecaps?.length) {
+      const agg = aggregateUecaps(rec.uecaps);
+      const tierLabel = rec.mdota.drdi_tier ? ` · ${rec.mdota.drdi_tier}` : '';
+      radioPanel.innerHTML = `
+        <div class="panel-inner-pad">
+          <div class="arch-callout">
+            <div>
+              <h3>MediaTek M90 DRDI Profile (SBPID ${esc(rec.mdota.sbpid)}${esc(tierLabel)})</h3>
+              <p>Baseband <code>${esc(rec.mdota.modem_build)}</code> · ${esc(rec.mdota.matched_hashes)} of ${esc(rec.mdota.nwota_combo_hash_entries)} UK NW-OTA hashes resolved from DRDI set ${esc(rec.mdota.drdi_set_index ?? '?')}.</p>
+            </div>
+          </div>
+          <div class="kv-list" style="margin-bottom: 1rem;">
+            <div class="kv-row"><span class="kv-key">NW-OTA file(s)</span><span class="kv-val">${esc((rec.mdota.nwota_files || []).join(', '))}</span></div>
+            <div class="kv-row"><span class="kv-key">OP-OTA file(s)</span><span class="kv-val">${esc((rec.mdota.opota_files || []).length)} file(s)</span></div>
+            <div class="kv-row"><span class="kv-key">NW-OTA SHA-256</span><span class="kv-val">${esc(rec.mdota.nwota_sha256)}</span></div>
+          </div>
+          <div class="policy-card">
+            <h3>Decoded Spectrum <span class="pill pill-sky">${esc(rec.radio_source)}</span></h3>
+            <p>LTE anchor: ${esc(agg.lte.join(', ') || '—')}</p>
+            <p>5G NR: ${esc(agg.nr.join(', ') || '—')}</p>
+          </div>
+          <details class="sub-disclosure" open>
+            <summary>NR-CA / SA Combinations (${agg.nrCa.length})</summary>
+            <div class="combo-chip-list">
+              ${agg.nrCa.map(c => `<span class="combo-chip ${c.includes('n75') ? 'highlight-n75' : ''}">${esc(c)}</span>`).join('') || '<span class="carrier-meta">None</span>'}
+            </div>
+          </details>
+          <details class="sub-disclosure">
+            <summary>EN-DC Combinations (${agg.endc.length})</summary>
+            <div class="combo-chip-list">
+              ${agg.endc.map(c => `<span class="combo-chip ${c.includes('n75') ? 'highlight-n75' : ''}">${esc(c)}</span>`).join('') || '<span class="carrier-meta">None</span>'}
+            </div>
+          </details>
+        </div>
+      `;
+    } else if (rec.mdota) {
       radioPanel.innerHTML = `
         <div class="panel-inner-pad">
           <div class="arch-callout">

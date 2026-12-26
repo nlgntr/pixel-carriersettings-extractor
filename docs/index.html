@@ -74,8 +74,6 @@
         <!-- VIEW 1: Policy & Feature Matrix -->
         <section role="tabpanel" id="panel-matrix" aria-labelledby="tab-matrix" class="view-panel">
             <div class="panel-inner">
-                <div class="highlights-grid" id="highlights-grid" aria-live="polite"></div>
-
                 <div class="section-card">
                     <div class="toolbar">
                         <div class="search-field">
@@ -223,7 +221,7 @@
     </main>
 
     <footer class="app-footer">
-        <p>Parsed directly from official Google Pixel OTA &amp; factory partitions. No fabricated modem capabilities — MediaTek MCF containers display verified header metadata and hash counts only.</p>
+        <p>Parsed directly from official Google Pixel OTA &amp; factory partitions. Exynos capabilities decode Shannon <code>uecapconfig</code> protobufs; MediaTek M90 (Pixel 11) combos are statically decoded from <code>modem-bundle.img.gz</code> (<code>SEGMmd1drdi_data</code>) + <code>NW-OTA</code> (<code>LID 0xe068</code>) hash tables.</p>
         <p>
             <a href="https://github.com/nlgntr/pixel-carriersettings-extractor" target="_blank" rel="noopener noreferrer">Source &amp; Documentation</a>
             ·

@@ -3,6 +3,18 @@
 All notable changes to `pixel-carriersettings-extractor` are documented in this file.
 Versioning follows [Semantic Versioning](https://semver.org/) and is enforced automatically by [`.github/workflows/release.yml`](.github/workflows/release.yml).
 
+## v2.1.0 — 2026-12-26
+
+### Added
+- **Static MediaTek M90 (`a900a` / `MT6986D`) carrier combo decoding**: `pixel_extractor/mcf.py` now parses `HBLR` `modem-bundle.img.gz` (`SEGMmd1drdi_data`) dynamically with zero hardcoded offsets and joins `16`-byte `MtkNrrcComboRecord` descriptors (`3`-byte EUTRA + `4`-byte NR components) against UK-filtered `vendor/etc/mdota/custom/*.mcfnwota` (`LID 0xe068`) hash lists (`MCC=234` or `NA`, excluding foreign MCC sections). Resolves exact per-tier NR-CA and EN-DC combinations (`pro_sub6`, `base_sub6`, `fold_sub6`) for all 4 UK MNOs and their MVNOs on Pixel 11 (`grizzly`, `kodiak`, `cubs`, `yogi`), revealing `n75` SDL support enabled on Vodafone, Three, and O2 UK on Pixel 11 MediaTek M90 (while absent on EE UK).
+- **Aug 2026 Pixel 11 Pro XL (`kodiak`) & DRDI baseline**: Extracted `pixel_11_pro_xl_kodiak` carrier settings and decoded DRDI manifests + Markdown sheets for both August 2026 (`cd1a.260714.001.a9`) and December 2026 (`cp4a.261205.008.b2`).
+- **Full MediaTek spectrum & combo explorer in dashboard**: `docs/` now renders the UK MNO Spectrum Matrix, Cross-Carrier Band Combo Query, and Inspector combo lists on Pixel 11 devices alongside compact MCF metadata (`SBPID`, `modem_build`, matched hashes, SHA-256).
+
+### Changed
+- **Removed hardcoded highlight cards**: Removed the `#highlights-grid` banner strip (which previously singled out EE and O2) from the Policy Matrix view so the table sits immediately front and center, and moved live carrier-neutral counts directly into the quick-filter chips.
+
+---
+
 ## v2.0.0 — 2026-12-26
 
 ### Breaking Changes

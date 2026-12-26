@@ -1,9 +1,11 @@
 import glob
+import gzip
 import os
 import shutil
 import sqlite3
 import struct
 import subprocess
+import zipfile
 
 from .common import (
     MODEM_EXYNOS_5300,
@@ -13,8 +15,8 @@ from .common import (
     get_modem_family,
     parse_image_name,
 )
-from .mcf import build_mdota_manifest, serialize_mdota_manifest_toml
-from .ota import PartitionFS, is_ota_source, open_partition_fs, open_source_archive
+from .mcf import build_mdota_manifest, serialize_mdota_manifest_toml, write_mdota_markdown_sheets
+from .ota import OtaArchive, PartitionFS, is_ota_source, open_partition_fs, open_source_archive
 
 
 def extract_partition_to_directory(
@@ -823,8 +825,75 @@ def dump_db_info(db_path):
     except Exception as e:
         print(f"Error reading SQLite database: {e}")
 
-def _extract_modem_config_from_fs(fs: PartitionFS, info: dict, out_base_dir: str) -> None:
-    """Extracts Shannon cfg.db or MediaTek mdota manifest from an open vendor PartitionFS."""
+def _load_modem_bundle_from_fs(modem_fs: PartitionFS) -> bytes | None:
+    """Reads and decompresses ``/images/<modem_build>/md/modem-bundle.img.gz`` from a modem FS."""
+    if not modem_fs.exists('/images'):
+        return None
+    dirs = [d for d in modem_fs.listdir('/images') if d != 'default']
+    if not dirs:
+        dirs = modem_fs.listdir('/images')
+    for d_name in dirs:
+        cand = f'/images/{d_name}/md/modem-bundle.img.gz'
+        if modem_fs.exists(cand):
+            gz_bytes = modem_fs.read_file(cand)
+            return gzip.decompress(gz_bytes)
+    return None
+
+
+def _load_modem_bundle_from_ota(ota: OtaArchive) -> bytes | None:
+    """Streams ``modem-bundle.img.gz`` from an OTA archive's ``modem`` partition if present."""
+    if 'modem' not in ota.partitions:
+        return None
+    try:
+        m_stream = ota.open_partition_stream('modem')
+        m_fs = open_partition_fs(m_stream)
+        try:
+            raw_md = _load_modem_bundle_from_fs(m_fs)
+            if raw_md:
+                print(f"  Streamed MediaTek modem-bundle.img ({len(raw_md) / 1e6:.1f} MB decompressed) from OTA")
+            return raw_md
+        finally:
+            m_fs.close()
+    except Exception as exc:
+        print(f"  Warning: Could not stream modem-bundle.img.gz from OTA: {exc}")
+        return None
+
+
+def _load_modem_bundle_from_factory_zip(fz_path: str) -> bytes | None:
+    """Extracts and decompresses ``modem-bundle.img.gz`` from a factory ZIP's ``radio-*.img``."""
+    try:
+        with zipfile.ZipFile(fz_path) as zf:
+            radio_entries = [
+                n for n in zf.namelist()
+                if os.path.basename(n).startswith('radio-') and n.endswith('.img')
+            ]
+            if not radio_entries:
+                return None
+            with zf.open(radio_entries[0]) as rf:
+                radio_bytes = rf.read()
+        import io
+
+        m_fs = open_partition_fs(io.BytesIO(radio_bytes))
+        try:
+            raw_md = _load_modem_bundle_from_fs(m_fs)
+            if raw_md:
+                print(f"  Loaded MediaTek modem-bundle.img ({len(raw_md) / 1e6:.1f} MB decompressed) from factory ZIP")
+            return raw_md
+        finally:
+            m_fs.close()
+    except Exception as exc:
+        print(f"  Warning: Could not load modem-bundle.img.gz from factory ZIP: {exc}")
+        return None
+
+
+def _extract_modem_config_from_fs(
+    fs: PartitionFS,
+    info: dict,
+    out_base_dir: str,
+    *,
+    modem_bundle_bytes: bytes | None = None,
+) -> None:
+    """Extracts Shannon cfg.db or MediaTek mdota manifest (+ DRDI combos) from an open vendor FS."""
     for candidate in ('/firmware/carrierconfig/cfg.db', '/etc/carrierconfig/cfg.db', '/carrierconfig/cfg.db'):
         if fs.exists(candidate):
             data = fs.read_file(candidate)
@@ -848,13 +917,22 @@ def _extract_modem_config_from_fs(fs: PartitionFS, info: dict, out_base_dir: str
 
             mdota_root = os.path.join(out_base_dir, info['dir_name'], 'mdota')
             os.makedirs(mdota_root, exist_ok=True)
-            manifest = build_mdota_manifest(files_map, device_name=info['device'], codename=info['codename'])
+            manifest = build_mdota_manifest(
+                files_map,
+                device_name=info['device'],
+                codename=info['codename'],
+                modem_bundle_bytes=modem_bundle_bytes,
+            )
             manifest_path = os.path.join(mdota_root, 'mdota_manifest.toml')
             with open(manifest_path, 'w', encoding='utf-8') as mf:
                 mf.write(serialize_mdota_manifest_toml(manifest))
+            md_written = 0
+            if manifest.get('drdi_decoded'):
+                md_written = write_mdota_markdown_sheets(manifest, os.path.join(mdota_root, 'markdown'))
             print(
                 f"Wrote verified MediaTek mdota manifest ({manifest['total_mcf_files']} MCF files, "
-                f"build={manifest['modem_build']}) to {manifest_path}"
+                f"build={manifest['modem_build']}, drdi_decoded={manifest.get('drdi_decoded')}, "
+                f"sheets={md_written}) to {manifest_path}"
             )
             return
 
@@ -872,12 +950,14 @@ def extract_cfg_db(fz, out_base_dir, *, image_info=None, archive=None):
     if info['build_id']:
         print(f"Build ID: {info['build_id']}")
 
+    modem_fam = get_modem_family(info['codename'])
     if archive is not None or is_ota_source(fz):
         ota = archive or open_source_archive(fz)
         stream = ota.open_partition_stream('vendor')
         fs = open_partition_fs(stream)
         try:
-            _extract_modem_config_from_fs(fs, info, out_base_dir)
+            modem_bundle = _load_modem_bundle_from_ota(ota) if modem_fam == MODEM_MEDIATEK_M90 else None
+            _extract_modem_config_from_fs(fs, info, out_base_dir, modem_bundle_bytes=modem_bundle)
         finally:
             fs.close()
         return
@@ -935,15 +1015,25 @@ def extract_cfg_db(fz, out_base_dir, *, image_info=None, archive=None):
                 ):
                     with open(src_p, 'rb') as rf:
                         files_map[file] = rf.read()
+            modem_bundle = _load_modem_bundle_from_factory_zip(fz) if modem_fam == MODEM_MEDIATEK_M90 else None
             mdota_root = os.path.join(out_base_dir, info['dir_name'], 'mdota')
             os.makedirs(mdota_root, exist_ok=True)
-            manifest = build_mdota_manifest(files_map, device_name=info['device'], codename=info['codename'])
+            manifest = build_mdota_manifest(
+                files_map,
+                device_name=info['device'],
+                codename=info['codename'],
+                modem_bundle_bytes=modem_bundle,
+            )
             manifest_path = os.path.join(mdota_root, 'mdota_manifest.toml')
             with open(manifest_path, 'w', encoding='utf-8') as mf:
                 mf.write(serialize_mdota_manifest_toml(manifest))
+            md_written = 0
+            if manifest.get('drdi_decoded'):
+                md_written = write_mdota_markdown_sheets(manifest, os.path.join(mdota_root, 'markdown'))
             print(
                 f"Wrote verified MediaTek mdota manifest "
-                f"({manifest['total_mcf_files']} MCF files) to {manifest_path}"
+                f"({manifest['total_mcf_files']} MCF files, drdi_decoded={manifest.get('drdi_decoded')}, "
+                f"sheets={md_written}) to {manifest_path}"
             )
             return
 
@@ -1779,8 +1869,10 @@ def _extract_uecaps_from_fs(
     out_format: str,
     export_bin: bool,
     out_base_dir: str,
+    *,
+    modem_bundle_bytes: bytes | None = None,
 ) -> None:
-    """Extracts Shannon uecapconfig OR verified MediaTek mdota manifest from a vendor PartitionFS."""
+    """Extracts Shannon uecapconfig OR decoded MediaTek mdota/DRDI capabilities from vendor FS."""
     uecap_path = None
     for candidate in ('/firmware/uecapconfig', '/uecapconfig'):
         if fs.exists(candidate):
@@ -1838,14 +1930,15 @@ def _extract_uecaps_from_fs(
         print(f"Successfully extracted {extracted_count} Shannon UE capability config(s) to {target_dir}")
         return
 
-    # MediaTek modem (Pixel 11+): emit only verified mdota_manifest.toml, never fabricated band combos.
+    # MediaTek modem (Pixel 11+): emit verified mdota_manifest.toml (+ statically decoded DRDI combos).
     for candidate in ('/etc/mdota/custom', '/mdota/custom'):
         if fs.exists(candidate):
-            _extract_modem_config_from_fs(fs, info, out_base_dir)
-            print(
-                f"Note: {info['device']} uses MediaTek MCF ({MODEM_MEDIATEK_M90}); "
-                "no cleartext uecapconfig/*.binarypb band combos exist in vendor.img."
-            )
+            _extract_modem_config_from_fs(fs, info, out_base_dir, modem_bundle_bytes=modem_bundle_bytes)
+            if not modem_bundle_bytes:
+                print(
+                    f"Note: {info['device']} uses MediaTek MCF ({MODEM_MEDIATEK_M90}); "
+                    "modem-bundle.img.gz was not supplied, so only MCF metadata/hashes were saved."
+                )
             return
 
     print(f"Warning: {info['device']}: No UE capability or mdota configs found.")
@@ -1909,7 +2002,16 @@ def extract_uecaps(
         stream = ota.open_partition_stream('vendor')
         fs = open_partition_fs(stream)
         try:
-            _extract_uecaps_from_fs(fs, info, countries, out_format, export_bin, out_base_dir)
+            modem_bundle = _load_modem_bundle_from_ota(ota) if modem_fam == MODEM_MEDIATEK_M90 else None
+            _extract_uecaps_from_fs(
+                fs,
+                info,
+                countries,
+                out_format,
+                export_bin,
+                out_base_dir,
+                modem_bundle_bytes=modem_bundle,
+            )
             bytes_mb = ota.source.bytes_downloaded / 1e6
             print(f"  OTA stream type={fs.fs_type}, cumulative download={bytes_mb:.2f} MB")
         finally:
@@ -1931,7 +2033,16 @@ def extract_uecaps(
         from .ota import LocalDirFS
 
         local_fs = LocalDirFS(temp_dir)
-        _extract_uecaps_from_fs(local_fs, info, countries, out_format, export_bin, out_base_dir)
+        modem_bundle = _load_modem_bundle_from_factory_zip(fz) if modem_fam == MODEM_MEDIATEK_M90 else None
+        _extract_uecaps_from_fs(
+            local_fs,
+            info,
+            countries,
+            out_format,
+            export_bin,
+            out_base_dir,
+            modem_bundle_bytes=modem_bundle,
+        )
 
     finally:
         if os.path.exists(temp_dir):

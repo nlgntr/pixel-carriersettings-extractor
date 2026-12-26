@@ -458,29 +458,142 @@ def _load_mdota_manifest(build_path: str) -> dict[str, Any] | None:
         return None
 
 
+def _mdota_tier_for_codename(codename: str) -> str:
+    """Maps a MediaTek Pixel codename to its Global/UK DRDI hardware tier key."""
+    cn = codename.lower()
+    if cn == "yogi" or "fold" in cn:
+        return "fold_sub6"
+    if cn == "cubs":
+        return "base_sub6"
+    return "pro_sub6"
+
+
+def _build_mdota_uecap_dict(op: dict[str, Any], tier: dict[str, Any], modem_build: str) -> dict[str, Any]:
+    """Converts a decoded MediaTek DRDI tier entry into the dashboard's ``uecaps`` schema."""
+    lte_bands = list(tier.get("lte_bands", []))
+    nr_bands = list(tier.get("nr_bands", []))
+    nr_ca = list(tier.get("nr_ca_combos", []))
+    endc = list(tier.get("endc_combos", []))
+
+    band_caps: list[dict[str, str]] = []
+    for b in lte_bands:
+        is_sdl = b == "B32"
+        band_caps.append(
+            {
+                "band": b,
+                "dl_mimo": "E-UTRA",
+                "dl_bw": "SDL (Anchor)" if is_sdl else "EN-DC Anchor",
+                "dl_qam": "E-UTRA",
+                "ul_mimo": "N/A (SDL)" if is_sdl else "E-UTRA",
+                "ul_bw": "N/A" if is_sdl else "E-UTRA",
+                "ul_qam": "N/A" if is_sdl else "E-UTRA",
+            }
+        )
+    for b in nr_bands:
+        is_sdl = b == "n75"
+        band_caps.append(
+            {
+                "band": b,
+                "dl_mimo": "NR",
+                "dl_bw": "SDL (Downlink)" if is_sdl else "Supported",
+                "dl_qam": "NR",
+                "ul_mimo": "N/A (SDL)" if is_sdl else "NR",
+                "ul_bw": "N/A" if is_sdl else "NR",
+                "ul_qam": "N/A" if is_sdl else "NR",
+            }
+        )
+
+    return {
+        "filename": f"{op['profile']}_{tier['tier']}.md",
+        "carrier": op.get("friendly_name", op["profile"]),
+        "profile_key": op["profile"],
+        "modem_family": MODEM_MEDIATEK_M90,
+        "device": tier.get("devices", "Pixel 11 Series"),
+        "hardware_tier": f"MediaTek M90 ({tier['tier']} — DRDI set {tier.get('drdi_set_index', '?')})",
+        "lte_bands": lte_bands,
+        "nr_bands": nr_bands,
+        "max_mimo_dl": 0,
+        "max_modulation_dl": "See DRDI",
+        "dual_low_band_ca": bool(tier.get("dual_low_band_ca", False)),
+        "combos_count": len(nr_ca) + len(endc),
+        "nr_ca_combos": nr_ca,
+        "endc_combos": endc,
+        "band_caps": band_caps,
+        "modem_config_version": 0,
+        "modem_build": modem_build,
+    }
+
+
 def _match_mdota_for_carrier(
     manifest: dict[str, Any] | None,
     carrier_id_rules: list[dict[str, Any]],
-) -> dict[str, Any] | None:
-    """Matches a carrier's MCC/MNC rules to a verified UK MediaTek MCF operator entry."""
+    codename: str = "",
+) -> tuple[dict[str, Any] | None, list[dict[str, Any]], str]:
+    """Matches a carrier's MCC/MNC rules to a UK MediaTek MCF operator and decoded DRDI tier.
+
+    Returns ``(mdota_entry, uecap_dicts, radio_source)``. MVNOs receive only their physical
+    host operator's radio capability profile — never parent MNO ``configs``.
+    """
     if not manifest:
-        return None
+        return None, [], "mediatek_no_profile"
+
+    operators = manifest.get("uk_operators", [])
     mcc_mncs = {str(r.get("mcc_mnc", "")).strip() for r in carrier_id_rules if r.get("mcc_mnc")}
-    for op in manifest.get("uk_operators", []):
+
+    matched_op: dict[str, Any] | None = None
+    radio_source = "mediatek_mcf"
+
+    # 1. Direct PLMN match.
+    for op in operators:
         op_plmns = {str(p).strip() for p in op.get("plmns", [])}
         if mcc_mncs & op_plmns:
-            return {
-                "profile": op["profile"],
-                "friendly_name": op["friendly_name"],
-                "sbpid": op["sbpid"],
-                "modem_build": op.get("modem_build") or manifest.get("modem_build", ""),
-                "nwota_files": op.get("nwota_files", []),
-                "opota_files": op.get("opota_files", []),
-                "nwota_combo_hash_entries": op.get("nwota_combo_hash_entries", 0),
-                "nwota_sha256": op.get("nwota_sha256", ""),
-                "opota_sha256": op.get("opota_sha256", ""),
-            }
-    return None
+            matched_op = op
+            break
+
+    # 2. MVNO physical host fallback using the same mapping table as Exynos.
+    if matched_op is None:
+        host_profiles = [_MVNO_HOST_FALLBACK[m] for m in sorted(mcc_mncs) if m in _MVNO_HOST_FALLBACK]
+        for host in host_profiles:
+            for op in operators:
+                if op.get("profile") == host:
+                    matched_op = op
+                    radio_source = "mediatek_mcf_host"
+                    break
+            if matched_op is not None:
+                break
+
+    if matched_op is None:
+        return None, [], "mediatek_no_profile"
+
+    target_tier_name = _mdota_tier_for_codename(codename)
+    tiers = matched_op.get("tiers", [])
+    chosen_tier = next((t for t in tiers if t.get("tier") == target_tier_name), None)
+    if chosen_tier is None and tiers:
+        chosen_tier = tiers[0]
+
+    modem_build = matched_op.get("modem_build") or manifest.get("modem_build", "")
+    mdota_entry: dict[str, Any] = {
+        "profile": matched_op["profile"],
+        "friendly_name": matched_op["friendly_name"],
+        "sbpid": matched_op["sbpid"],
+        "modem_build": modem_build,
+        "nwota_files": matched_op.get("nwota_files", []),
+        "opota_files": matched_op.get("opota_files", []),
+        "nwota_combo_hash_entries": matched_op.get(
+            "uk_combo_hash_count", matched_op.get("nwota_combo_hash_entries", 0)
+        ),
+        "nwota_sha256": matched_op.get("nwota_sha256", ""),
+        "opota_sha256": matched_op.get("opota_sha256", ""),
+    }
+
+    uecap_dicts: list[dict[str, Any]] = []
+    if chosen_tier is not None:
+        mdota_entry["drdi_set_index"] = chosen_tier.get("drdi_set_index")
+        mdota_entry["drdi_tier"] = chosen_tier.get("tier", "")
+        mdota_entry["matched_hashes"] = chosen_tier.get("matched_hashes", 0)
+        uecap_dicts.append(_build_mdota_uecap_dict(matched_op, chosen_tier, modem_build))
+
+    return mdota_entry, uecap_dicts, radio_source
 
 
 def generate_build_index_html(build_path: str) -> None:
@@ -517,6 +630,10 @@ def generate_build_index_html(build_path: str) -> None:
         if os.path.exists(os.path.join(build_path, "mdota", "mdota_manifest.toml"))
         else None
     )
+    mdota_md_files: list[str] = []
+    mdota_md_dir = os.path.join(build_path, "mdota", "markdown")
+    if os.path.exists(mdota_md_dir):
+        mdota_md_files = sorted(f for f in os.listdir(mdota_md_dir) if f.endswith(".md"))
 
     os.makedirs("extracted", exist_ok=True)
     shared_css_path = os.path.join("extracted", "index.css")
@@ -532,10 +649,14 @@ def generate_build_index_html(build_path: str) -> None:
     body.append(f"  <h1>Build Archive Explorer — {esc(friendly_build)}</h1>")
     body.append(f'  <div class="meta-info"><span>Build folder: </span><code>{esc(build_id)}</code></div>')
 
-    if mdota_manifest_rel:
-        body.append("  <h2>MediaTek Modem OTA Manifest</h2>")
+    if mdota_manifest_rel or mdota_md_files:
+        body.append("  <h2>MediaTek Modem OTA Manifest &amp; Decoded DRDI Profiles</h2>")
         body.append('  <div class="file-list">')
-        body.append(f'    <div class="file-item"><a href="{esc(mdota_manifest_rel)}">mdota_manifest.toml</a></div>')
+        if mdota_manifest_rel:
+            body.append(f'    <div class="file-item"><a href="{esc(mdota_manifest_rel)}">mdota_manifest.toml</a></div>')
+        for fname in mdota_md_files:
+            rel = f"mdota/markdown/{fname}"
+            body.append(f'    <div class="file-item"><a href="{esc(rel)}">{esc(fname)}</a></div>')
         body.append("  </div>")
 
     if device_tomls:
@@ -696,8 +817,11 @@ def compile_database(*, write_indexes: bool = True) -> dict[str, Any]:
                     mdota_entry: dict[str, Any] | None = None
 
                     if modem_family == MODEM_MEDIATEK_M90:
-                        mdota_entry = _match_mdota_for_carrier(mdota_manifest, carrier_id_rules)
-                        radio_source = "mediatek_mcf" if mdota_entry else "mediatek_no_profile"
+                        mdota_entry, uecap_dicts, radio_source = _match_mdota_for_carrier(
+                            mdota_manifest,
+                            carrier_id_rules,
+                            codename,
+                        )
                     elif modem_family == MODEM_EXYNOS_5123:
                         radio_source = "exynos_5123_legacy"
                     else:

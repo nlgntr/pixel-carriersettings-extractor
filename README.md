@@ -1,4 +1,4 @@
-# Pixel CarrierSettings & Modem Capabilities Extractor (v2.0.0)
+# Pixel CarrierSettings & Modem Capabilities Extractor (v2.1.0)
 
 Automated extraction, accurate decoding, semantic version-to-version diffing, and an interactive web dashboard for Google Pixel carrier configurations, calling/network policy locks, and modem capabilities across **Exynos** (Pixel 6–10) and **MediaTek M90** (Pixel 11+) devices. See [`CHANGELOG.md`](CHANGELOG.md) for release notes.
 
@@ -33,13 +33,13 @@ uv run pixel-extractor sync-otas --dry-run
 
 | Generation | Codenames | Modem Family | Partition Format | Radio Capability Source |
 | :--- | :--- | :--- | :--- | :--- |
-| **Pixel 11 Series** | `grizzly` (11 Pro), `cubs` (11), `yogi` (11 Pro Fold), `kodiak` (11 Pro XL) | **MediaTek M90** (`a900a-MP`) | **EROFS** | Verified `mdota_manifest.toml` (headers, SBPIDs, combo-hash counts, SHA-256) |
+| **Pixel 11 Series** | `grizzly` (11 Pro), `cubs` (11), `yogi` (11 Pro Fold), `kodiak` (11 Pro XL) | **MediaTek M90** (`a900a`) | **EROFS** (`vendor`), **ext4** (`modem`) | Statically decoded DRDI (`modem-bundle.img.gz` `SEGMmd1drdi_data`) + `vendor/etc/mdota/custom/*.mcfnwota` (`LID 0xe068`) |
 | **Pixel 10 Series** | `blazer` (10 Pro), `mustang` (10 Pro XL), `frankel` (10), `rango` (10 Pro Fold), `stallion` (10a) | **Exynos 5400** | **ext4** | Shannon `uecapconfig/*.binarypb` (hashed, per-tier) + `ap_plmn_mapping.binarypb` + `cfg.db` |
 | **Pixel 9 Series** | `caiman` (9 Pro), `komodo` (9 Pro XL), `tokay` (9), `comet` (9 Pro Fold) | **Exynos 5400** | **ext4** | Shannon `uecapconfig/*.binarypb` (hashed, per-tier) + `ap_plmn_mapping.binarypb` + `cfg.db` |
 | **Pixel 9a / 8 / 7 / Fold** | `tegu`, `husky`, `shiba`, `akita`, `cheetah`, `panther`, `lynx`, `felix`, `tangorpro` | **Exynos 5300** | **ext4** | Shannon `uecapconfig/*.binarypb` (legacy shared) + `ap_plmn_mapping.binarypb` + `cfg.db` |
 | **Pixel 6 Series** | `oriole`, `raven`, `bluejay` | **Exynos 5123** | **ext4** | Shannon `cfg.db` only |
 
-> **Accuracy Guarantee:** We **never fabricate band combinations**. On MediaTek Pixel 11+, `vendor/etc/mdota/custom/*.mcfnwota` and `*.mcfopota` store pruned 32-bit combo hashes referencing compiled `modem.img` tables rather than cleartext 3GPP combo lists. The extractor records only verified header metadata, SBPID mappings (`16` = EE, `15` = O2, `6` = Vodafone, `11` = Three), hash counts, and SHA-256 digests.
+> **Accuracy Guarantee:** We **never fabricate band combinations**. On MediaTek Pixel 11+, `vendor/etc/mdota/custom/*.mcfnwota` stores pruned 32-bit combo hashes (`LID 0xe068`) tagged by `<SBPID>_<MCC>_<MNC>` (`16` = EE, `15` = O2, `6` = Vodafone, `11` = Three). We stream `modem-bundle.img.gz` from the official OTA's `modem` partition, dynamically parse the 11 hardware DRDI NRRC capability tables inside `SEGMmd1drdi_data` (zero hardcoded offsets), filter strictly to UK-applicable sections (`MCC=234` or `NA`), and resolve the exact allowed 3GPP NR-CA and EN-DC combinations for each tier (`pro_sub6`, `base_sub6`, `fold_sub6`).
 
 ---
 
@@ -53,7 +53,7 @@ flowchart LR
     RANGE --> EXT
     EXT --> CS["CarrierSettings<br/>(.pb -> .toml)"]
     EXT --> UE["Exynos uecapconfig<br/>+ fixed 3GPP BCD PLMN"]
-    EXT --> MCF["mcf.py: MediaTek MCF<br/>-> mdota_manifest.toml"]
+    EXT --> MCF["mcf.py: MediaTek DRDI + MCF<br/>-> mdota_manifest.toml + .md"]
     CS --> COMP["compiler.py<br/>docs/carrier_data.pb"]
     UE --> COMP
     MCF --> COMP
@@ -88,8 +88,8 @@ Full Pixel OTA ZIPs store `payload.bin` uncompressed (`ZIP_STORED`). `pixel_extr
 
 The static site under `docs/` loads the deterministic `DashboardArtifact` bundle (`docs/carrier_data.pb`, schema documented in [`docs/dashboard.proto`](docs/dashboard.proto)) and offers four focused views:
 
-1. **Policy Matrix**: Device-first selectors with highlight cards and plain-English policy pills for VoLTE (`Forced On · Hidden`), VoWiFi (`Default On · Mode Locked`), 5G SA / `5G+`, VoNR, UI/2G safety locks, radio summary, and `Δ N` OTA change buttons.
-2. **UK Spectrum & Combos**: Side-by-side MNO band table (`EE`, `O2`, `Vodafone`, `Three`) plus a cross-carrier combo query bar (presets for `n75`, `B20 + B28`, `n28 + n78`, `n40`, `B32`). MediaTek Pixel 11+ displays verified MCF SBPID cards and a one-click jump to Exynos 5400 combos.
+1. **Policy Matrix**: Device-first selectors with carrier-neutral filter chips (showing live profile counts) and plain-English policy pills for VoLTE (`Forced On · Hidden`), VoWiFi (`Default On · Mode Locked`), 5G SA / `5G+`, VoNR, UI/2G safety locks, radio summary, and `Δ N` OTA change buttons.
+2. **UK Spectrum & Combos**: Side-by-side MNO band table (`EE`, `O2`, `Vodafone`, `Three`) plus a cross-carrier combo query bar (presets for `n75`, `B20 + B28`, `n28 + n78`, `n40`, `B32`) on both **Exynos 5300/5400** and statically decoded **MediaTek M90 (Pixel 11)** devices.
 3. **What Changed**: Build-vs-Build and Device-vs-Device semantic diff explorer covering `CarrierSettings` keys, APNs, 4G/5G bands (highlighting `+n75`), NR-CA/EN-DC combos, and MediaTek MCF hashes.
 4. **Carrier Inspector Drawer**: Accessible tabbed detail pane (`Policy Breakdown`, `Radio & Combos`, `APNs`, `Raw Config & Diff`) with keyboard navigation and browser Find-in-Page (`Cmd+F`) support across collapsed panels.
 
@@ -102,11 +102,11 @@ State is persisted in URL query parameters for shareable links:
 
 ```text
 pixel_extractor/
-├── __init__.py          # Package version (__version__ = "2.0.0")
+├── __init__.py          # Package version (__version__ = "2.1.0")
 ├── cli.py               # CLI entry point (sync-otas, extract-*, diff, compile, serve, -V)
 ├── common.py            # Device codenames, modem families, build/image name parsers
 ├── ota.py               # OTA catalog scraper + HTTP Range CrAU v2 / ext4 / EROFS reader
-├── mcf.py               # Verified MediaTek MCF header, SBPID, hash-count & SHA-256 parser
+├── mcf.py               # MediaTek MCF + static HBLR/DRDI 3GPP combo decoder & SHA-256 manifest
 ├── extractor.py         # CarrierSettings protobuf/TOML + Shannon uecapconfig decoders
 ├── compiler.py          # Policy derivation, PLMN radio mapping & deterministic PB writer
 └── differ.py            # Semantic build-vs-build & cfg.db diff engine

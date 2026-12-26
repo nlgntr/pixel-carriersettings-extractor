@@ -51,7 +51,7 @@ class ExtractorTests(unittest.TestCase):
         with pyproject_path.open("rb") as f:
             project_version = tomllib.load(f)["project"]["version"]
         self.assertEqual(__version__, project_version)
-        self.assertEqual(__version__, "2.0.0")
+        self.assertEqual(__version__, "2.1.0")
 
     def test_pixel_11_codenames_and_modem_families(self) -> None:
         """Verify Pixel 11 series codename mappings, ranks, and modem scoping."""
@@ -164,7 +164,12 @@ class ExtractorTests(unittest.TestCase):
         """Verify MediaTek MCF binary parsing extracts verified headers and hash counts."""
         hdr_payload = b"\x00" * 12 + b"NW-OTA\x00\x00" + b"\x00" * 16 + b"a900a-QPR_261007-test"
         sec1 = struct.pack("<HHI", 4, 1, 8 + len(hdr_payload)) + hdr_payload
-        body2 = b"\x00" * 16 + struct.pack("<I", 0xE068) + b"\x00" * 8 + b"16_NA_NA" + b"0$ab1$cd2$ef"
+        records = (
+            b"0$" + struct.pack("<I", 0x45464E74)
+            + b"1$" + struct.pack("<I", 0x11223344)
+            + b"2$" + struct.pack("<I", 0x55667788)
+        )
+        body2 = b"\x00" * 16 + struct.pack("<I", 0xE068) + b"\x00" * 8 + b"16_NA_NA" + records
         sec2 = struct.pack("<HHI", 4, 2, 8 + len(body2)) + body2
         mcf_bytes = sec1 + sec2
 

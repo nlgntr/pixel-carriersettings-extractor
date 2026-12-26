@@ -7,6 +7,12 @@ import tempfile
 import unittest
 
 from pixel_extractor.differ import diff_carrier_records
+from pixel_extractor.mcf import (
+    _HASH_SINGLE_CC_N1,
+    build_mdota_manifest,
+    parse_mcf_bytes,
+    parse_modem_bundle_drdi,
+)
 from pixel_extractor.ota import (
     EROFS_LAYOUT_CHUNK_BASED,
     EROFS_LAYOUT_FLAT_INLINE,
@@ -216,6 +222,118 @@ class OtaAndDifferTests(unittest.TestCase):
         self.assertEqual(d["uecaps"]["added_bands"], ["n75"])
         self.assertEqual(d["uecaps"]["added_nr_ca"], ["n28 + n75"])
         self.assertEqual(d["uecaps"]["added_endc"], ["B20 + n28 + n75"])
+
+    def test_mediatek_drdi_and_uk_nwota_filtering(self) -> None:
+        """Verify synthetic HBLR DRDI combo decoding and MCC=234/NA section filtering."""
+        # Build a minimal synthetic HBLR modem-bundle with 1 NRRC DRDI set containing:
+        #   idx 0: n1A/A (hash 0x45464e74)
+        #   idx 1: B32A + n75 (SDL) (hash 0x11223344)
+        #   idx 2: B1A/A + n78A/A (hash 0x55667788)
+        #   idx 3: n28A/A + n75 (foreign MCC hash 0x99aabbcc — must NOT appear in UK list)
+        vbase = 0x78C26080
+        dat_off = 0x200
+        set_start = dat_off
+        buf = bytearray(0x2000)
+        buf[0:4] = b"HBLR"
+        # Place single SEGMmd1drdi_data entry at 0x40.
+        seg_name = b"md1drdi_data".ljust(32, b"\x00")
+        buf[0x40:0x44] = b"SEGM"
+        buf[0x44:0x64] = seg_name
+        struct.pack_into("<III", buf, 0x64, dat_off, len(buf) - dat_off, len(buf) - dat_off)
+
+        # NRRC set header at set_start: magic + 6 band words + ptr0 (vbase+8) at word index 8.
+        struct.pack_into("<II", buf, set_start, 0x00050000, 0)
+        for idx, b in enumerate((1, 28, 75, 78, 0, 0)):
+            struct.pack_into("<I", buf, set_start + 8 + 4 * idx, b)
+        struct.pack_into("<I", buf, set_start + 8 * 4, vbase + 8)
+
+        # Component arrays at set_start + 0x100.
+        comp_off = set_start + 0x100
+        # EUTRA components (3 bytes: band, ul_idx, dl_idx)
+        e_b32_off = comp_off
+        buf[e_b32_off : e_b32_off + 3] = struct.pack("<BBB", 32, 6, 0)  # B32 SDL
+        e_b1_off = comp_off + 4
+        buf[e_b1_off : e_b1_off + 3] = struct.pack("<BBB", 1, 0, 0)  # B1A/A
+        # NR components (4 bytes: band u16, ul_idx, dl_idx)
+        n_n1_off = comp_off + 16
+        struct.pack_into("<HBB", buf, n_n1_off, 1, 0, 0)  # n1A/A
+        n_n75_off = comp_off + 20
+        struct.pack_into("<HBB", buf, n_n75_off, 75, 28, 0)  # n75 SDL
+        n_n78_off = comp_off + 24
+        struct.pack_into("<HBB", buf, n_n78_off, 78, 0, 0)  # n78A/A
+        n_n28_n75_off = comp_off + 28
+        struct.pack_into("<HBB", buf, n_n28_n75_off, 28, 0, 0)
+        struct.pack_into("<HBB", buf, n_n28_n75_off + 4, 75, 28, 0)
+
+        # Leg structs (16 bytes: ncc, pcc_vaddr, nsc, pfs) at set_start + 0x200.
+        def _v(foff: int) -> int:
+            return vbase + (foff - set_start)
+
+        legs_off = set_start + 0x200
+        leg_e_b32 = legs_off
+        struct.pack_into("<4I", buf, leg_e_b32, 1, _v(e_b32_off), 0, 0)
+        leg_e_b1 = legs_off + 16
+        struct.pack_into("<4I", buf, leg_e_b1, 1, _v(e_b1_off), 0, 0)
+        leg_n_n1 = legs_off + 32
+        struct.pack_into("<4I", buf, leg_n_n1, 1, _v(n_n1_off), 0, 0)
+        leg_n_n75 = legs_off + 48
+        struct.pack_into("<4I", buf, leg_n_n75, 1, _v(n_n75_off), 0, 0)
+        leg_n_n78 = legs_off + 64
+        struct.pack_into("<4I", buf, leg_n_n78, 1, _v(n_n78_off), 0, 0)
+        leg_n_n28_n75 = legs_off + 80
+        struct.pack_into("<4I", buf, leg_n_n28_n75, 2, _v(n_n28_n75_off), 0, 0)
+
+        # 4 MtkNrrcComboRecord entries at set_start + 0x300.
+        rec_off = set_start + 0x300
+        struct.pack_into("<4I", buf, rec_off + 0, 2, 0, _v(leg_n_n1), 0)
+        struct.pack_into("<4I", buf, rec_off + 16, 2, _v(leg_e_b32), _v(leg_n_n75), 0)
+        struct.pack_into("<4I", buf, rec_off + 32, 2, _v(leg_e_b1), _v(leg_n_n78), 0)
+        struct.pack_into("<4I", buf, rec_off + 48, 2, 0, _v(leg_n_n28_n75), 0)
+
+        # u16 index tail + hash array at set_start + 0x400.
+        h0_off = set_start + 0x400
+        struct.pack_into("<2H", buf, h0_off - 4, 2, 3)
+        hashes = (_HASH_SINGLE_CC_N1, 0x11223344, 0x55667788, 0x99AABBCC)
+        struct.pack_into("<4I", buf, h0_off, *hashes)
+
+        drdi = parse_modem_bundle_drdi(bytes(buf))
+        self.assertTrue(drdi["valid"])
+        self.assertEqual(drdi["set_count"], 1)
+
+        # Build synthetic NW-OTA for O2 (SBPID 15) with 15_NA_NA (UK/default) and 15_214_05 (Spain).
+        def _make_nwota_section(tag: bytes, h_list: list[int]) -> bytes:
+            recs = b"".join(f"{i}$".encode() + struct.pack("<I", h) for i, h in enumerate(h_list))
+            body = bytearray(64)
+            struct.pack_into("<I", body, 16, 0xE068)
+            body[28 : 28 + len(tag)] = tag
+            full_body = bytes(body) + recs
+            return struct.pack("<HHI", 4, 2, 8 + len(full_body)) + full_body
+
+        hdr_body = b"NW-OTA\x00a900a-QPR_261007\x00" + b"\x00" * 16
+        hdr_sec = struct.pack("<HHI", 4, 1, 8 + len(hdr_body)) + hdr_body
+        nwota = (
+            hdr_sec
+            + _make_nwota_section(b"15_NA_NA", [_HASH_SINGLE_CC_N1, 0x11223344, 0x55667788, 0])
+            + _make_nwota_section(b"15_214_05", [0x99AABBCC])
+        )
+        parsed = parse_mcf_bytes(nwota, "MTK_NWOTA_SBPID_15.mcfnwota")
+        self.assertEqual(parsed["uk_combo_hashes"], [_HASH_SINGLE_CC_N1, 0x11223344, 0x55667788])
+
+        manifest = build_mdota_manifest(
+            {"MTK_NWOTA_SBPID_15.mcfnwota": nwota},
+            device_name="Pixel 11 Pro",
+            codename="grizzly",
+            modem_bundle_bytes=bytes(buf),
+        )
+        self.assertTrue(manifest["drdi_decoded"])
+        o2 = manifest["uk_operators"][0]
+        self.assertEqual(o2["uk_combo_hash_count"], 3)
+        pro = next(t for t in o2["tiers"] if t["tier"] == "pro_sub6")
+        self.assertEqual(pro["lte_bands"], ["B1", "B32"])
+        self.assertEqual(pro["nr_bands"], ["n1", "n75", "n78"])
+        self.assertEqual(pro["nr_ca_combos"], ["n1"])
+        self.assertEqual(pro["endc_combos"], ["B1 + n78", "B32 + n75"])
+        self.assertNotIn("n28", pro["nr_bands"])
 
 
 if __name__ == "__main__":

@@ -4,7 +4,11 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from pixel_extractor.compiler import _derive_carrier_policy, parse_uecap_markdown
+from pixel_extractor.compiler import (
+    _derive_carrier_policy,
+    _match_mdota_for_carrier,
+    parse_uecap_markdown,
+)
 
 
 class UeCapabilityMarkdownTests(unittest.TestCase):
@@ -75,6 +79,69 @@ class UeCapabilityMarkdownTests(unittest.TestCase):
         self.assertFalse(mvno_feats["volte"])
         self.assertFalse(mvno_feats["vowifi"])
         self.assertTrue(mvno_feats["sa5g"])
+
+    def test_match_mdota_selects_device_tier_and_mvno_host(self) -> None:
+        """Attach tier-matched decoded DRDI combos to Pixel 11 MNOs and MVNOs without merging configs."""
+        manifest = {
+            "modem_build": "a900a-QPR_261007",
+            "uk_operators": [
+                {
+                    "profile": "O2_UK",
+                    "friendly_name": "O2 UK",
+                    "sbpid": 15,
+                    "plmns": ["23410", "23402"],
+                    "nwota_files": ["MTK_NWOTA_SBPID_15.mcfnwota"],
+                    "opota_files": ["MTK_OPOTA_SBPID_15.mcfopota"],
+                    "nwota_combo_hash_entries": 1975,
+                    "uk_combo_hash_count": 1975,
+                    "nwota_sha256": "abc123",
+                    "opota_sha256": "def456",
+                    "tiers": [
+                        {
+                            "tier": "pro_sub6",
+                            "devices": "Pixel 11 Pro, Pixel 11 Pro XL",
+                            "drdi_set_index": 5,
+                            "drdi_total_combos": 11811,
+                            "matched_hashes": 1975,
+                            "lte_bands": ["B1", "B20", "B32"],
+                            "nr_bands": ["n1", "n28", "n75", "n78"],
+                            "dual_low_band_ca": True,
+                            "nr_ca_combos": ["n28 + n75"],
+                            "endc_combos": ["B20 + n75"],
+                        },
+                        {
+                            "tier": "fold_sub6",
+                            "devices": "Pixel 11 Pro Fold",
+                            "drdi_set_index": 2,
+                            "drdi_total_combos": 5846,
+                            "matched_hashes": 1688,
+                            "lte_bands": ["B1", "B20"],
+                            "nr_bands": ["n28", "n78"],
+                            "dual_low_band_ca": True,
+                            "nr_ca_combos": ["n28 + n78"],
+                            "endc_combos": ["B20 + n78"],
+                        },
+                    ],
+                }
+            ],
+        }
+        md_pro, uecaps_pro, src_pro = _match_mdota_for_carrier(manifest, [{"mcc_mnc": "23410"}], "grizzly")
+        self.assertEqual(src_pro, "mediatek_mcf")
+        self.assertEqual(md_pro["drdi_tier"], "pro_sub6")
+        self.assertEqual(uecaps_pro[0]["nr_bands"], ["n1", "n28", "n75", "n78"])
+        n75_cap = next(c for c in uecaps_pro[0]["band_caps"] if c["band"] == "n75")
+        self.assertEqual(n75_cap["ul_mimo"], "N/A (SDL)")
+
+        md_fold, uecaps_fold, src_fold = _match_mdota_for_carrier(manifest, [{"mcc_mnc": "23410"}], "yogi")
+        self.assertEqual(src_fold, "mediatek_mcf")
+        self.assertEqual(md_fold["drdi_tier"], "fold_sub6")
+        self.assertEqual(uecaps_fold[0]["nr_bands"], ["n28", "n78"])
+
+        # Sky Mobile (23457) receives O2_UK radio capability profile via MVNO host mapping.
+        md_sky, uecaps_sky, src_sky = _match_mdota_for_carrier(manifest, [{"mcc_mnc": "23457"}], "grizzly")
+        self.assertEqual(src_sky, "mediatek_mcf_host")
+        self.assertEqual(md_sky["profile"], "O2_UK")
+        self.assertEqual(uecaps_sky[0]["nr_ca_combos"], ["n28 + n75"])
 
 
 if __name__ == "__main__":

@@ -176,7 +176,7 @@ def _diff_mdota(old_mdota: dict[str, Any] | None, new_mdota: dict[str, Any] | No
     o = old_mdota or {}
     n = new_mdota or {}
     changes: dict[str, Any] = {}
-    for field in ("modem_build", "nwota_sha256", "opota_sha256", "nwota_combo_hash_entries"):
+    for field in ("modem_build", "nwota_sha256", "opota_sha256", "nwota_combo_hash_entries", "matched_hashes"):
         if o.get(field) != n.get(field):
             changes[field] = {"old": o.get(field), "new": n.get(field)}
     return {"has_changes": bool(changes), "changes": changes}

@@ -1,0 +1,106 @@
+# MediaTek M90 Capability Summary: EE (base_sub6)
+
+- **Operator**: EE UK (SBPID 16)
+- **Modem Build**: a900a-QPR_261007-261007-M-165371442026.1007.1215242.2532.00.0
+- **DRDI Set Index**: 7 (10795 total combos)
+- **Matched UK NW-OTA Hashes**: 474 / 506
+- **Devices**: Pixel 11
+- **Dual Low-Band CA**: Yes
+- **Supported Bands**: B1, B3, B7, B20, B28, n1, n3, n7, n28, n78
+- **Total Combinations**: 90 (31 NR-CA, 59 EN-DC)
+
+## NR-CA / SA Combinations (31)
+
+- n1
+- n1 + n28
+- n1 + n28 + n78
+- n1 + n3
+- n1 + n3 + n28
+- n1 + n3 + n28 + n78
+- n1 + n3 + n7
+- n1 + n3 + n7 + n28
+- n1 + n3 + n7 + n28 + n78
+- n1 + n3 + n7 + n78
+- n1 + n3 + n78
+- n1 + n7
+- n1 + n7 + n28
+- n1 + n7 + n28 + n78
+- n1 + n7 + n78
+- n1 + n78
+- n28
+- n28 + n78
+- n3
+- n3 + n28
+- n3 + n28 + n78
+- n3 + n7
+- n3 + n7 + n28
+- n3 + n7 + n28 + n78
+- n3 + n7 + n78
+- n3 + n78
+- n7
+- n7 + n28
+- n7 + n28 + n78
+- n7 + n78
+- n78
+
+## EN-DC Combinations (59)
+
+- B1 + B20 + n3
+- B1 + B3 + B7 + n28
+- B1 + B3 + B7 + n28 + n78
+- B1 + B3 + B7 + n78
+- B1 + B3 + n28
+- B1 + B3 + n28 + n78
+- B1 + B3 + n7
+- B1 + B3 + n7 + n78
+- B1 + B3 + n78
+- B1 + B7 + B20 + n3
+- B1 + B7 + n28
+- B1 + B7 + n28 + n78
+- B1 + B7 + n3
+- B1 + B7 + n78
+- B1 + n28
+- B1 + n28 + n78
+- B1 + n3
+- B1 + n7
+- B1 + n7 + n78
+- B1 + n78
+- B20 + n1
+- B20 + n28
+- B20 + n3
+- B20 + n7
+- B20 + n78
+- B28 + n7
+- B28 + n7 + n78
+- B28 + n78
+- B3 + B20 + n1
+- B3 + B20 + n28
+- B3 + B20 + n7
+- B3 + B20 + n78
+- B3 + B28 + n7
+- B3 + B28 + n7 + n78
+- B3 + B28 + n78
+- B3 + B7 + n1
+- B3 + B7 + n1 + n28
+- B3 + B7 + n1 + n78
+- B3 + B7 + n28
+- B3 + B7 + n28 + n78
+- B3 + B7 + n78
+- B3 + n1
+- B3 + n1 + n28
+- B3 + n1 + n7
+- B3 + n1 + n78
+- B3 + n28
+- B3 + n28 + n78
+- B3 + n7
+- B3 + n7 + n28
+- B3 + n7 + n78
+- B3 + n78
+- B7 + B20 + n3
+- B7 + n1
+- B7 + n1 + n28
+- B7 + n1 + n78
+- B7 + n28
+- B7 + n28 + n78
+- B7 + n3
+- B7 + n78
